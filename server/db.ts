@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS settings (
   data TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS seed_state (
+  id INTEGER PRIMARY KEY CHECK (id = 1)
+);
 CREATE TABLE IF NOT EXISTS categories (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
@@ -161,6 +164,7 @@ const RLS_SQL = `
 ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE seed_state ENABLE ROW LEVEL SECURITY;
 ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE option_groups ENABLE ROW LEVEL SECURITY;
@@ -184,6 +188,7 @@ DROP TABLE IF EXISTS delivery_zones CASCADE;
 DROP TABLE IF EXISTS sessions CASCADE;
 DROP TABLE IF EXISTS admin_users CASCADE;
 DROP TABLE IF EXISTS settings CASCADE;
+DROP TABLE IF EXISTS seed_state CASCADE;
 `;
 
 /** Converte os placeholders `?` para `$1, $2...` do PostgreSQL, ignorando `?` dentro de strings. */
@@ -276,10 +281,30 @@ export function createDbFromPool(pool: PgPoolLike): Db {
   return db;
 }
 
+const TRANSIENT_DDL_CODES = new Set(["23505", "42P07", "42710", "40P01"]);
+
+/**
+ * Em ambiente serverless, dois cold starts podem rodar o schema ao mesmo tempo.
+ * `CREATE ... IF NOT EXISTS` concorrente pode falhar com erro transitório no catálogo do Postgres;
+ * nesse caso aguardamos e repetimos (as instruções são idempotentes).
+ */
+async function execSchemaWithRetry(db: Db, sql: string): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await db.exec(sql);
+      return;
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (attempt >= 4 || !code || !TRANSIENT_DDL_CODES.has(code)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 120 * (attempt + 1)));
+    }
+  }
+}
+
 export async function migrate(db: Db, options: { enableRls?: boolean } = {}): Promise<void> {
-  await db.exec(SCHEMA_SQL);
+  await execSchemaWithRetry(db, SCHEMA_SQL);
   if (options.enableRls !== false) {
-    await db.exec(RLS_SQL);
+    await execSchemaWithRetry(db, RLS_SQL);
   }
 }
 
@@ -352,14 +377,22 @@ export interface SeedOptions {
 export async function seedDatabase(db: Db, options: SeedOptions = {}): Promise<void> {
   const now = nowIso();
 
-  const settingsRow = await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM settings");
-  if (Number(settingsRow?.count ?? 0) === 0) {
-    await db.run("INSERT INTO settings (id, data, updated_at) VALUES (1, ?, ?)", [JSON.stringify(DEFAULT_SETTINGS), now]);
-  }
+  // A linha em seed_state funciona como trava: o primeiro cold start a inserir é quem semeia;
+  // os concorrentes ficam bloqueados no INSERT ... ON CONFLICT e, após o commit, não fazem nada.
+  // Se o seed falhar, a transação é revertida e o próximo tenta novamente.
+  await db.tx(async (tx) => {
+    const claim = await tx.get<{ id: number }>(
+      "INSERT INTO seed_state (id) VALUES (1) ON CONFLICT (id) DO NOTHING RETURNING id",
+    );
+    if (!claim) return;
 
-  const categoryRow = await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM categories");
-  if (Number(categoryRow?.count ?? 0) === 0) {
-    await db.tx(async (tx) => {
+    const settingsRow = await tx.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM settings");
+    if (Number(settingsRow?.count ?? 0) === 0) {
+      await tx.run("INSERT INTO settings (id, data, updated_at) VALUES (1, ?, ?)", [JSON.stringify(DEFAULT_SETTINGS), now]);
+    }
+
+    const categoryRow = await tx.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM categories");
+    if (Number(categoryRow?.count ?? 0) === 0) {
       const categoryIds = new Map<string, number>();
       for (const category of SEED_CATEGORIES) {
         const inserted = await tx.get<{ id: number }>(
@@ -398,19 +431,19 @@ export async function seedDatabase(db: Db, options: SeedOptions = {}): Promise<v
           [zone.name, zone.feeCents, zone.etaMinMinutes, zone.etaMaxMinutes, zone.sortOrder],
         );
       }
-    });
-  }
+    }
 
-  const adminRow = await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM admin_users");
-  if (Number(adminRow?.count ?? 0) === 0) {
-    const email = (options.adminEmail ?? config.adminEmail).trim().toLowerCase();
-    const password = options.adminPassword ?? config.adminPassword;
-    const name = options.adminName ?? config.adminName;
-    await db.run("INSERT INTO admin_users (name, email, password_hash, created_at) VALUES (?, ?, ?, ?)", [
-      name,
-      email,
-      hashPassword(password),
-      now,
-    ]);
-  }
+    const adminRow = await tx.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM admin_users");
+    if (Number(adminRow?.count ?? 0) === 0) {
+      const email = (options.adminEmail ?? config.adminEmail).trim().toLowerCase();
+      const password = options.adminPassword ?? config.adminPassword;
+      const name = options.adminName ?? config.adminName;
+      await tx.run("INSERT INTO admin_users (name, email, password_hash, created_at) VALUES (?, ?, ?, ?)", [
+        name,
+        email,
+        hashPassword(password),
+        now,
+      ]);
+    }
+  });
 }
