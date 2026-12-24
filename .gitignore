@@ -1,0 +1,25 @@
+# Dependências e builds
+node_modules/
+dist/
+dist-server/
+coverage/
+*.tsbuildinfo
+
+# Dados locais (banco SQLite e uploads)
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Ambiente
+.env
+.env.local
+.env.*.local
+
+# Ferramentas / QA
+playwright-report/
+test-results/
+.vite/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,141 @@
+import { Flame, Plus, Salad } from "lucide-react";
+import type { ProductDto } from "../../shared/types";
+import { cn, formatBRL } from "../lib/format";
+import { Button } from "./ui";
+
+export function ProductVisual({ product, className }: { product: Pick<ProductDto, "imageUrl" | "name">; className?: string }) {
+  return (
+    <div className={cn("relative overflow-hidden bg-cream-200", className)}>
+      {product.imageUrl ? (
+        <img
+          src={product.imageUrl}
+          alt={product.name}
+          loading="lazy"
+          decoding="async"
+          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+        />
+      ) : (
+        <div className="grid size-full place-items-center bg-gradient-to-br from-gold-100 to-cream-200 font-display text-2xl font-semibold text-wine-700/50">
+          {product.name.slice(0, 1)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Card do cardápio (lista compacta com foto à esquerda). */
+export function ProductCard({ product, onSelect }: { product: ProductDto; onSelect: (product: ProductDto) => void }) {
+  const basePrice = product.promoPriceCents ?? product.priceCents;
+  const hasPromo = product.promoPriceCents !== null && product.promoPriceCents < product.priceCents;
+  const hasRequiredOptions = product.optionGroups.some((group) => group.minSelected > 0);
+
+  return (
+    <article
+      className={cn(
+        "group relative flex gap-3.5 rounded-3xl border border-wine-700/8 bg-white p-3 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-gold-400/60 hover:shadow-[var(--shadow-soft)] sm:gap-4 sm:p-4",
+        !product.available && "opacity-80",
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onSelect(product)}
+        className="relative size-26 shrink-0 cursor-pointer overflow-hidden rounded-2xl sm:size-32"
+        aria-label={`Ver detalhes de ${product.name}`}
+      >
+        <ProductVisual product={product} className="size-full" />
+        {hasPromo ? (
+          <span className="absolute top-2 left-2 rounded-full bg-wine-700 px-2 py-0.5 text-[10px] font-bold text-cream-50">
+            Promoção
+          </span>
+        ) : null}
+        {!product.available ? (
+          <span className="absolute inset-x-0 bottom-0 bg-wine-950/80 py-1 text-center text-[10px] font-bold tracking-wide text-cream-50 uppercase">
+            Esgotou
+          </span>
+        ) : null}
+      </button>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <button type="button" onClick={() => onSelect(product)} className="cursor-pointer text-left">
+          <h3 className="line-clamp-2 font-display text-[17px] leading-snug font-semibold text-wine-900 sm:text-lg">
+            {product.name}
+          </h3>
+        </button>
+        <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-ink-soft">{product.description}</p>
+
+        {product.includes ? (
+          <p className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-leaf-100 px-2.5 py-1 text-[11px] leading-tight font-semibold text-leaf-600">
+            <Salad className="size-3.5 shrink-0" aria-hidden />
+            <span className="line-clamp-1">{product.includes}</span>
+          </p>
+        ) : null}
+
+        {product.featured && product.includes ? (
+          <p className="mt-1.5 inline-flex w-fit items-center gap-1 text-[11px] font-bold text-gold-600">
+            <Flame className="size-3.5" /> Mais pedida
+          </p>
+        ) : null}
+
+        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+          <div className="leading-tight">
+            {hasPromo ? (
+              <p className="text-xs text-ink-soft line-through">{formatBRL(product.priceCents)}</p>
+            ) : null}
+            <p className="text-lg font-extrabold tracking-tight text-wine-900">{formatBRL(basePrice)}</p>
+            {hasRequiredOptions ? <p className="text-[11px] text-ink-soft">a partir de</p> : null}
+          </div>
+          <Button
+            size="sm"
+            variant={product.available ? "primary" : "soft"}
+            onClick={() => onSelect(product)}
+            aria-label={product.available ? `Adicionar ${product.name} à sacola` : `${product.name} indisponível`}
+            className="rounded-full"
+          >
+            {product.available ? (
+              <>
+                <Plus className="size-4" /> Adicionar
+              </>
+            ) : (
+              "Indisponível"
+            )}
+          </Button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** Card de destaque (foto grande em cima) usado na home. */
+export function FeaturedCard({ product, onSelect }: { product: ProductDto; onSelect: (product: ProductDto) => void }) {
+  const basePrice = product.promoPriceCents ?? product.priceCents;
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-3xl border border-wine-700/8 bg-white shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-1 hover:border-gold-400/60 hover:shadow-[var(--shadow-soft)]">
+      <button type="button" onClick={() => onSelect(product)} className="relative aspect-[4/3] cursor-pointer overflow-hidden" aria-label={`Ver ${product.name}`}>
+        <ProductVisual product={product} className="size-full" />
+        <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2.5 py-1 text-[11px] font-extrabold text-wine-900 shadow-sm">
+          <Flame className="size-3.5" /> Destaque
+        </span>
+        {!product.available ? (
+          <span className="absolute inset-0 grid place-items-center bg-wine-950/60 font-display text-xl font-semibold text-cream-50">
+            Indisponível hoje
+          </span>
+        ) : null}
+      </button>
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <h3 className="font-display text-xl leading-snug font-semibold text-wine-900">{product.name}</h3>
+        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-soft">{product.description}</p>
+        {product.includes ? (
+          <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-leaf-100 px-2.5 py-1 text-[11px] font-semibold text-leaf-600">
+            <Salad className="size-3.5" /> {product.includes}
+          </p>
+        ) : null}
+        <div className="mt-4 flex items-center justify-between gap-3 pt-1">
+          <p className="text-xl font-extrabold tracking-tight text-wine-900">{formatBRL(basePrice)}</p>
+          <Button size="sm" variant="primary" className="rounded-full" onClick={() => onSelect(product)}>
+            <Plus className="size-4" /> Pedir
+          </Button>
+        </div>
+      </div>
+    </article>
+  );
+}

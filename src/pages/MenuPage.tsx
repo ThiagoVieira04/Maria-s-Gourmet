@@ -1,0 +1,260 @@
+import { Clock, Search, ShoppingBag, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import type { ProductDto } from "../../shared/types";
+import { CartDrawer } from "../components/CartDrawer";
+import { StoreFooter } from "../components/Footer";
+import { ProductCard } from "../components/ProductCard";
+import { ProductModal } from "../components/ProductModal";
+import { StoreHeader } from "../components/StoreHeader";
+import { Button, ErrorState, PageLoader } from "../components/ui";
+import { useCart } from "../lib/cart";
+import { cn, formatBRL } from "../lib/format";
+import { useStore } from "../lib/store";
+
+function normalize(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+export function MenuPage() {
+  const { data: store, isLoading, isError, refetch } = useStore();
+  const { totalItems, subtotalCents, openCart } = useCart();
+  const [selectedProduct, setSelectedProduct] = useState<ProductDto | null>(null);
+  const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState<string>("");
+
+  const normalizedSearch = normalize(search);
+  const filteredProducts = useMemo(() => {
+    if (!store) return [];
+    if (!normalizedSearch) return store.products;
+    return store.products.filter((product) =>
+      normalize(`${product.name} ${product.description} ${product.includes}`).includes(normalizedSearch),
+    );
+  }, [store, normalizedSearch]);
+
+  if (isLoading) return <PageLoader label="Abrindo o cardápio..." />;
+  if (isError || !store) {
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <ErrorState message="Não conseguimos carregar o cardápio agora. Tente novamente em instantes." onRetry={() => void refetch()} />
+      </div>
+    );
+  }
+
+  const { settings, state, categories } = store;
+  const categoriesWithProducts = categories.filter((category) => filteredProducts.some((product) => product.categoryId === category.id));
+  const searching = normalizedSearch.length > 0;
+  const deliveryEta = store.deliveryEta;
+
+  function scrollToCategory(slug: string) {
+    setActiveCategory(slug);
+    const element = document.getElementById(`categoria-${slug}`);
+    element?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  return (
+    <div className={cn("min-h-dvh bg-cream-50", totalItems > 0 && "pb-24 lg:pb-0")}>
+      <StoreHeader state={state} />
+
+      {/* Cabeçalho do cardápio */}
+      <section className="pattern-wine relative overflow-hidden text-cream-50">
+        <div className="pattern-dots pointer-events-none absolute inset-0 opacity-30" aria-hidden />
+        <div className="relative mx-auto max-w-6xl px-5 py-9 sm:px-6 lg:px-8 lg:py-11">
+          <p className="text-xs font-bold tracking-[0.22em] text-gold-300 uppercase">Cardápio</p>
+          <h1 className="mt-2 text-balance font-display text-3xl font-semibold sm:text-4xl lg:text-[2.6rem]">
+            O que vai deixar o seu dia mais gostoso hoje?
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cream-100/80 sm:text-base">
+            Quentinhas caseiras de tamanho único por <strong className="text-gold-300">R$ 12,00</strong>, sempre com salada à parte
+            grátis. Escolha os seus favoritos e monte a sacola.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
+            <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5", state.isOpen ? "bg-leaf-500/25 text-emerald-100" : "bg-red-500/25 text-red-100")}>
+              <span className={cn("size-1.5 rounded-full", state.isOpen ? "bg-emerald-300" : "bg-red-300")} />
+              {state.isOpen ? "Aberto agora" : "Fechado agora"}
+            </span>
+            {settings.delivery.enabled && deliveryEta ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-cream-50/10 px-3 py-1.5 text-cream-100">
+                <Clock className="size-3.5" /> Entrega em {deliveryEta.minMinutes}–{deliveryEta.maxMinutes} min
+              </span>
+            ) : null}
+            {settings.delivery.pickupEnabled ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-cream-50/10 px-3 py-1.5 text-cream-100">
+                Retirada disponível
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      {!state.isOpen ? (
+        <div className="border-b border-red-200 bg-red-50">
+          <div className="mx-auto flex max-w-6xl items-start gap-2.5 px-5 py-3.5 text-sm text-red-800 sm:px-6 lg:px-8">
+            <Clock className="mt-0.5 size-4 shrink-0" />
+            <p>
+              <strong className="font-bold">Estamos fechados no momento.</strong> {state.message}. Você pode ver o cardápio, mas os
+              pedidos voltam a ser aceitos quando abrirmos.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Busca + categorias */}
+      <div className="sticky top-16 z-30 border-b border-wine-700/8 bg-cream-50/95 backdrop-blur-md">
+        <div className="mx-auto max-w-6xl px-5 py-3 sm:px-6 lg:px-8">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-ink-soft/60" aria-hidden />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar no cardápio: acebolada, frango, suco..."
+              aria-label="Buscar no cardápio"
+              className="h-11 w-full rounded-2xl border border-wine-700/12 bg-white pr-11 pl-11 text-[15px] text-ink placeholder:text-ink-soft/55 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
+            />
+            {search ? (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Limpar busca"
+                className="absolute top-1/2 right-3 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-wine-700/8"
+              >
+                <X className="size-4" />
+              </button>
+            ) : null}
+          </div>
+
+          {!searching ? (
+            <div className="no-scrollbar -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-0.5">
+              {categoriesWithProducts.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => scrollToCategory(category.slug)}
+                  className={cn(
+                    "shrink-0 cursor-pointer rounded-full border px-4 py-2 text-sm font-bold whitespace-nowrap transition-all",
+                    activeCategory === category.slug
+                      ? "border-wine-700 bg-wine-700 text-cream-50 shadow-sm"
+                      : "border-wine-700/12 bg-white text-wine-700 hover:border-gold-500 hover:bg-gold-100/60",
+                  )}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <main className="mx-auto max-w-6xl px-5 py-8 sm:px-6 lg:px-8 lg:py-10">
+        {filteredProducts.length === 0 ? (
+          <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
+            <div className="grid size-16 place-items-center rounded-full bg-wine-700/8 text-wine-700">
+              <Search className="size-7" />
+            </div>
+            <h2 className="font-display text-xl font-semibold text-wine-900">Nada encontrado por aqui</h2>
+            <p className="text-sm leading-relaxed text-ink-soft">
+              Não achamos nenhum item para “{search}”. Tente buscar por outro sabor ou veja o cardápio completo.
+            </p>
+            <Button variant="outline" onClick={() => setSearch("")}>
+              Limpar busca
+            </Button>
+          </div>
+        ) : searching ? (
+          <section>
+            <h2 className="font-display text-2xl font-semibold text-wine-900">
+              Resultados para “{search}” <span className="font-sans text-base font-medium text-ink-soft">({filteredProducts.length})</span>
+            </h2>
+            <div className="mt-5 grid gap-4 md:grid-cols-2">
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
+              ))}
+            </div>
+          </section>
+        ) : (
+          <div className="space-y-12">
+            {categoriesWithProducts.map((category) => {
+              const products = filteredProducts.filter((product) => product.categoryId === category.id);
+              return (
+                <section key={category.id} id={`categoria-${category.slug}`} className="scroll-mt-40">
+                  <div className="mb-4 flex items-end justify-between gap-4">
+                    <div>
+                      <h2 className="font-display text-2xl font-semibold text-wine-900 sm:text-[1.7rem]">{category.name}</h2>
+                      {category.description ? <p className="mt-1 text-sm leading-relaxed text-ink-soft">{category.description}</p> : null}
+                    </div>
+                    <span className="hidden shrink-0 text-xs font-semibold text-ink-soft sm:block">
+                      {products.length} {products.length === 1 ? "item" : "itens"}
+                    </span>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {products.map((product) => (
+                      <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+
+            {settings.delivery.minOrderCents > 0 ? (
+              <p className="rounded-2xl border border-gold-400/40 bg-gold-100/60 px-4 py-3 text-sm text-gold-700">
+                Pedido mínimo para entrega: <strong>{formatBRL(settings.delivery.minOrderCents)}</strong>. Na retirada não há valor
+                mínimo.
+              </p>
+            ) : null}
+
+            {totalItems === 0 ? (
+              <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-wine-700/20 bg-cream-100/60 px-6 py-10 text-center">
+                <ShoppingBag className="size-7 text-wine-700/50" />
+                <p className="max-w-md text-sm leading-relaxed text-ink-soft">
+                  Sua sacola está vazia. Toque em <strong className="text-wine-900">Adicionar</strong> na sua quentinha favorita para
+                  começar o pedido.
+                </p>
+                <Link to="/" className="text-sm font-bold text-wine-700 hover:text-gold-600">
+                  Voltar para o início
+                </Link>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </main>
+
+      <StoreFooter settings={settings} />
+      <CartDrawer store={store} />
+      {selectedProduct ? (
+        <ProductModal
+          key={selectedProduct.id}
+          product={selectedProduct}
+          storeOpen={state.isOpen}
+          closedMessage={state.message}
+          onClose={() => setSelectedProduct(null)}
+        />
+      ) : null}
+
+      {/* Barra de sacola no mobile */}
+      {totalItems > 0 ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 px-4 pt-2 pb-4 safe-bottom lg:hidden">
+          <button
+            type="button"
+            onClick={openCart}
+            className="mx-auto flex h-14 w-full max-w-lg cursor-pointer items-center justify-between gap-3 rounded-2xl bg-wine-700 px-5 text-cream-50 shadow-[0_18px_40px_-12px_rgb(42_7_11/0.7)] transition-transform active:scale-[0.99]"
+          >
+            <span className="flex items-center gap-2.5 text-sm font-bold">
+              <span className="relative grid size-9 place-items-center rounded-full bg-gold-500 text-wine-900">
+                <ShoppingBag className="size-4.5" />
+                <span className="absolute -top-1.5 -right-1.5 grid min-w-5 place-items-center rounded-full bg-cream-50 px-1 text-[11px] leading-5 font-extrabold text-wine-800 ring-2 ring-wine-700">
+                  {totalItems}
+                </span>
+              </span>
+              Ver sacola
+            </span>
+            <span className="font-display text-lg font-semibold text-gold-300">{formatBRL(subtotalCents)}</span>
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
