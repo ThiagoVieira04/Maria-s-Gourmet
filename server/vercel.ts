@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { createApp } from "../server/app";
-import { openDatabase, seedDatabase } from "../server/db";
+import { createApp } from "./app";
+import { openDatabase, seedDatabase } from "./db";
 
 type App = ReturnType<typeof createApp>;
 
@@ -20,7 +20,7 @@ async function getApp(): Promise<App> {
   return appPromise;
 }
 
-/** Função serverless da Vercel: toda rota /api/* e /uploads/* chega aqui via vercel.json. */
+/** Entry da função serverless da Vercel (compilada para api/index.js pelo tsup). */
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   try {
     const app = await getApp();

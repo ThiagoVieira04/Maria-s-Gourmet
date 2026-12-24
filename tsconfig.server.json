@@ -15,5 +15,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["node"]
   },
-  "include": ["server", "shared", "api"]
+  "include": ["server", "shared"]
 }
