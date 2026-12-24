@@ -1,27 +1,16 @@
 /**
- * Recria o banco local com o cardápio e as configurações de exemplo.
- * ATENÇÃO: apaga pedidos, produtos, categorias, bairros e usuários admin.
- * Imagens enviadas em data/uploads não são removidas.
+ * Recria o banco com o cardápio e as configurações de exemplo.
+ * ATENÇÃO: apaga pedidos, produtos, categorias, bairros, uploads e usuários admin.
+ * Use apenas em ambiente de demonstração/teste (não rode em produção com dados reais).
  */
 import "dotenv/config";
-import fs from "node:fs";
 import { config } from "../config";
-import { openDatabase, seedDatabase } from "../db";
+import { openDatabase, resetDatabase, seedDatabase } from "../db";
 
-const dbPath = config.databasePath;
-if (dbPath === ":memory:") {
-  console.error("DATABASE_PATH=:memory: não pode ser recriado por este script.");
-  process.exit(1);
-}
+const db = await openDatabase();
+await resetDatabase(db);
+await seedDatabase(db);
+await db.close();
 
-for (const suffix of ["", "-wal", "-shm"]) {
-  const target = `${dbPath}${suffix}`;
-  if (fs.existsSync(target)) fs.rmSync(target, { force: true });
-}
-
-const db = openDatabase(dbPath);
-seedDatabase(db);
-db.close();
-
-console.log(`Banco de demonstração recriado em ${dbPath}`);
+console.log("Banco de demonstração recriado com sucesso.");
 console.log(`Admin: ${config.adminEmail}`);

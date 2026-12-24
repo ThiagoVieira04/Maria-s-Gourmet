@@ -85,16 +85,16 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
 const ACTIVE_STATUSES: OrderStatus[] = ["received", "preparing", "out_for_delivery", "ready_for_pickup"];
 const PIX_WAITING_STATUSES: OrderStatus[] = ["awaiting_payment", "payment_review"];
 
-function getRawOrderById(db: Db, id: number): OrderRow | null {
-  return (db.prepare("SELECT * FROM orders WHERE id = ?").get(id) as unknown as OrderRow | undefined) ?? null;
+async function getRawOrderById(db: Db, id: number): Promise<OrderRow | null> {
+  return db.get<OrderRow>("SELECT * FROM orders WHERE id = ?", [id]);
 }
 
-function getRawOrderByToken(db: Db, token: string): OrderRow | null {
-  return (db.prepare("SELECT * FROM orders WHERE public_token = ?").get(token) as unknown as OrderRow | undefined) ?? null;
+async function getRawOrderByToken(db: Db, token: string): Promise<OrderRow | null> {
+  return db.get<OrderRow>("SELECT * FROM orders WHERE public_token = ?", [token]);
 }
 
 async function toOrderDto(db: Db, row: OrderRow, settings: StoreSettings): Promise<OrderDto> {
-  const itemRows = db.prepare("SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC").all(row.id) as unknown as OrderItemRow[];
+  const itemRows = await db.all<OrderItemRow>("SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC", [row.id]);
   const items: OrderItemDto[] = itemRows.map((item) => ({
     id: item.id,
     productId: item.product_id,
@@ -107,9 +107,10 @@ async function toOrderDto(db: Db, row: OrderRow, settings: StoreSettings): Promi
     lineTotalCents: item.line_total_cents,
   }));
 
-  const historyRows = db
-    .prepare("SELECT * FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC, id ASC")
-    .all(row.id) as unknown as HistoryRow[];
+  const historyRows = await db.all<HistoryRow>(
+    "SELECT * FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC, id ASC",
+    [row.id],
+  );
   const history: StatusHistoryDto[] = historyRows.map((entry) => ({
     status: entry.status,
     note: entry.note,
@@ -161,13 +162,19 @@ async function toOrderDto(db: Db, row: OrderRow, settings: StoreSettings): Promi
   };
 }
 
-function addHistory(db: Db, orderId: number, status: OrderStatus, note: string, createdAt = nowIso()): void {
-  db.prepare("INSERT INTO order_status_history (order_id, status, note, created_at) VALUES (?, ?, ?, ?)").run(
+async function addHistory(
+  db: Db,
+  orderId: number,
+  status: OrderStatus,
+  note: string,
+  createdAt = nowIso(),
+): Promise<void> {
+  await db.run("INSERT INTO order_status_history (order_id, status, note, created_at) VALUES (?, ?, ?, ?)", [
     orderId,
     status,
     note,
     createdAt,
-  );
+  ]);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -202,7 +209,7 @@ export async function createOrder(
   // Zona de entrega
   let zone: { id: number; name: string; feeCents: number } | null = null;
   if (isDelivery) {
-    const zones = listZones(db, false);
+    const zones = await listZones(db, false);
     const found = zones.find((z) => z.id === input.zoneId);
     if (!found) {
       throw badRequest("O bairro selecionado não está mais disponível para entrega. Escolha outra opção.", "ZONE_UNAVAILABLE");
@@ -211,8 +218,8 @@ export async function createOrder(
   }
 
   // Produtos, opções e preços — sempre recalculados no servidor.
-  const categories = new Map(listCategories(db, true).map((category) => [category.id, category]));
-  const products = new Map(listProducts(db).map((product) => [product.id, product]));
+  const categories = new Map((await listCategories(db, true)).map((category) => [category.id, category]));
+  const products = new Map((await listProducts(db)).map((product) => [product.id, product]));
   const draftItems: OrderItemDto[] = [];
   let subtotalCents = 0;
 
@@ -306,18 +313,14 @@ export async function createOrder(
   const status: OrderStatus = method === "pix" ? "awaiting_payment" : "received";
   const timestamp = now.toISOString();
 
-  db.exec("BEGIN IMMEDIATE");
-  let orderId: number;
-  try {
-    const info = db
-      .prepare(
-        `INSERT INTO orders
-          (code, public_token, customer_name, customer_phone, fulfillment, address_json, zone_id, zone_name,
-           delivery_fee_cents, subtotal_cents, total_cents, payment_method, payment_status, change_for_cents, card_type,
-           notes, status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
+  const orderId = await db.tx(async (tx) => {
+    const inserted = await tx.get<{ id: number }>(
+      `INSERT INTO orders
+        (code, public_token, customer_name, customer_phone, fulfillment, address_json, zone_id, zone_name,
+         delivery_fee_cents, subtotal_cents, total_cents, payment_method, payment_status, change_for_cents, card_type,
+         notes, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?) RETURNING id`,
+      [
         `TMP-${token.slice(0, 10)}`,
         token,
         input.customer.name,
@@ -336,13 +339,15 @@ export async function createOrder(
         status,
         timestamp,
         timestamp,
-      );
-    orderId = Number(info.lastInsertRowid);
-    const code = `MG-${String(orderId).padStart(4, "0")}`;
+      ],
+    );
+    if (!inserted) throw new Error("Pedido não foi criado.");
+    const id = inserted.id;
+    const code = `MG-${String(id).padStart(4, "0")}`;
     let pixTxid: string | null = null;
     let pixPayload: string | null = null;
     if (method === "pix") {
-      pixTxid = `MG${String(orderId).padStart(4, "0")}`;
+      pixTxid = `MG${String(id).padStart(4, "0")}`;
       pixPayload = buildPixPayload({
         key: settings.payments.pix.key,
         beneficiary: settings.payments.pix.beneficiary,
@@ -351,23 +356,23 @@ export async function createOrder(
         txid: pixTxid,
       });
     }
-    db.prepare("UPDATE orders SET code = ?, pix_txid = ?, pix_payload = ? WHERE id = ?").run(code, pixTxid, pixPayload, orderId);
+    await tx.run("UPDATE orders SET code = ?, pix_txid = ?, pix_payload = ? WHERE id = ?", [code, pixTxid, pixPayload, id]);
 
-    const insertItem = db.prepare(
-      `INSERT INTO order_items (order_id, product_id, name, image_url, unit_price_cents, quantity, notes, options_json, line_total_cents)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    );
     for (const item of draftItems) {
-      insertItem.run(
-        orderId,
-        item.productId,
-        item.name,
-        item.imageUrl,
-        item.unitPriceCents,
-        item.quantity,
-        item.notes,
-        JSON.stringify(item.options),
-        item.lineTotalCents,
+      await tx.run(
+        `INSERT INTO order_items (order_id, product_id, name, image_url, unit_price_cents, quantity, notes, options_json, line_total_cents)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          item.productId,
+          item.name,
+          item.imageUrl,
+          item.unitPriceCents,
+          item.quantity,
+          item.notes,
+          JSON.stringify(item.options),
+          item.lineTotalCents,
+        ],
       );
     }
 
@@ -377,14 +382,11 @@ export async function createOrder(
         : method === "cash"
           ? `Pedido recebido — pagamento em dinheiro ${isDelivery ? "na entrega" : "na retirada"}.`
           : `Pedido recebido — pagamento no cartão ${isDelivery ? "na entrega" : "na retirada"}.`;
-    addHistory(db, orderId, status, initialNote, timestamp);
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+    await addHistory(tx, id, status, initialNote, timestamp);
+    return id;
+  });
 
-  const row = getRawOrderById(db, orderId);
+  const row = await getRawOrderById(db, orderId);
   if (!row) throw notFound("Pedido não encontrado após criação.");
   return { token, code: row.code, order: await toOrderDto(db, row, settings) };
 }
@@ -394,15 +396,15 @@ export async function createOrder(
 /* -------------------------------------------------------------------------- */
 
 export async function getPublicOrder(db: Db, token: string): Promise<OrderDto> {
-  const row = getRawOrderByToken(db, token);
+  const row = await getRawOrderByToken(db, token);
   if (!row) notFound("Pedido não encontrado. Confira o link ou fale com a loja.");
-  return toOrderDto(db, row, getSettings(db));
+  return toOrderDto(db, row, await getSettings(db));
 }
 
 export async function getAdminOrder(db: Db, id: number): Promise<OrderDto> {
-  const row = getRawOrderById(db, id);
+  const row = await getRawOrderById(db, id);
   if (!row) notFound("Pedido não encontrado.");
-  return toOrderDto(db, row, getSettings(db));
+  return toOrderDto(db, row, await getSettings(db));
 }
 
 export type AdminOrderGroup = "all" | "pending_pix" | "awaiting_pix" | "active" | "done" | "cancelled";
@@ -431,14 +433,14 @@ export async function listAdminOrders(db: Db, filters: AdminOrderFilters = {}): 
 
   const q = (filters.q ?? "").trim();
   if (q) {
-    const like = `%${q.replace(/[%_]/g, "")}%`;
-    where.push("(code LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ?)");
+    const like = `%${q.replace(/[%_]/g, "").toLowerCase()}%`;
+    where.push("(LOWER(code) LIKE ? OR LOWER(customer_name) LIKE ? OR LOWER(customer_phone) LIKE ?)");
     params.push(like, like, like);
   }
 
   const sql = `SELECT * FROM orders ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY created_at DESC, id DESC LIMIT 200`;
-  const rows = db.prepare(sql).all(...params) as unknown as OrderRow[];
-  const settings = getSettings(db);
+  const rows = await db.all<OrderRow>(sql, params);
+  const settings = await getSettings(db);
   return Promise.all(rows.map((row) => toOrderDto(db, row, settings)));
 }
 
@@ -457,44 +459,48 @@ export async function getAdminSummary(db: Db): Promise<AdminSummary> {
     day: "2-digit",
   }).format(now);
 
-  const ordersToday = db
-    .prepare("SELECT COUNT(*) AS count FROM orders WHERE date(created_at, '-3 hours') = ?")
-    .get(localDate) as { count: number };
-  const paidRevenue = db
-    .prepare(
-      "SELECT COALESCE(SUM(total_cents), 0) AS total FROM orders WHERE payment_status = 'paid' AND paid_at IS NOT NULL AND date(paid_at, '-3 hours') = ? AND status != 'cancelled'",
-    )
-    .get(localDate) as { total: number };
-  const active = db
-    .prepare("SELECT COUNT(*) AS count FROM orders WHERE status IN ('received','preparing','out_for_delivery','ready_for_pickup')")
-    .get() as { count: number };
-  const pendingPix = db.prepare("SELECT COUNT(*) AS count FROM orders WHERE status = 'payment_review'").get() as { count: number };
-  const awaitingPix = db.prepare("SELECT COUNT(*) AS count FROM orders WHERE status = 'awaiting_payment'").get() as { count: number };
-  const ticket = db
-    .prepare("SELECT COALESCE(AVG(total_cents), 0) AS average FROM orders WHERE date(created_at, '-3 hours') = ? AND status != 'cancelled'")
-    .get(localDate) as { average: number };
-  const topProducts = db
-    .prepare(
-      `SELECT oi.name AS name, SUM(oi.quantity) AS quantity
-       FROM order_items oi JOIN orders o ON o.id = oi.order_id
-       WHERE date(o.created_at, '-3 hours') = ? AND o.status != 'cancelled'
-       GROUP BY oi.name ORDER BY quantity DESC, oi.name ASC LIMIT 5`,
-    )
-    .all(localDate) as unknown as Array<{ name: string; quantity: number }>;
+  // São Paulo é UTC-3 o ano todo (sem horário de verão). Recorte do dia em UTC para usar os índices.
+  const startIso = new Date(`${localDate}T00:00:00-03:00`).toISOString();
+  const endIso = new Date(new Date(startIso).getTime() + 24 * 60 * 60 * 1000).toISOString();
 
-  const settings = getSettings(db);
-  const recentRows = db.prepare("SELECT * FROM orders ORDER BY created_at DESC, id DESC LIMIT 8").all() as unknown as OrderRow[];
+  const ordersToday = await db.get<{ count: number | string }>(
+    "SELECT COUNT(*) AS count FROM orders WHERE created_at >= ? AND created_at < ?",
+    [startIso, endIso],
+  );
+  const paidRevenue = await db.get<{ total: number | string }>(
+    "SELECT COALESCE(SUM(total_cents), 0) AS total FROM orders WHERE payment_status = 'paid' AND paid_at IS NOT NULL AND paid_at >= ? AND paid_at < ? AND status != 'cancelled'",
+    [startIso, endIso],
+  );
+  const active = await db.get<{ count: number | string }>(
+    "SELECT COUNT(*) AS count FROM orders WHERE status IN ('received','preparing','out_for_delivery','ready_for_pickup')",
+  );
+  const pendingPix = await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM orders WHERE status = 'payment_review'");
+  const awaitingPix = await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM orders WHERE status = 'awaiting_payment'");
+  const ticket = await db.get<{ average: number | string }>(
+    "SELECT COALESCE(AVG(total_cents), 0) AS average FROM orders WHERE created_at >= ? AND created_at < ? AND status != 'cancelled'",
+    [startIso, endIso],
+  );
+  const topProducts = await db.all<{ name: string; quantity: number | string }>(
+    `SELECT oi.name AS name, SUM(oi.quantity) AS quantity
+     FROM order_items oi JOIN orders o ON o.id = oi.order_id
+     WHERE o.created_at >= ? AND o.created_at < ? AND o.status != 'cancelled'
+     GROUP BY oi.name ORDER BY SUM(oi.quantity) DESC, oi.name ASC LIMIT 5`,
+    [startIso, endIso],
+  );
+
+  const settings = await getSettings(db);
+  const recentRows = await db.all<OrderRow>("SELECT * FROM orders ORDER BY created_at DESC, id DESC LIMIT 8");
   const recentOrders = await Promise.all(recentRows.map((row) => toOrderDto(db, row, settings)));
 
   return {
     dateLabel,
-    ordersToday: ordersToday.count,
-    paidRevenueTodayCents: paidRevenue.total,
-    activeOrders: active.count,
-    pendingPixCount: pendingPix.count,
-    awaitingPaymentCount: awaitingPix.count,
-    averageTicketCents: Math.round(ticket.average),
-    topProducts: topProducts.map((p) => ({ name: p.name, quantity: p.quantity })),
+    ordersToday: Number(ordersToday?.count ?? 0),
+    paidRevenueTodayCents: Number(paidRevenue?.total ?? 0),
+    activeOrders: Number(active?.count ?? 0),
+    pendingPixCount: Number(pendingPix?.count ?? 0),
+    awaitingPaymentCount: Number(awaitingPix?.count ?? 0),
+    averageTicketCents: Math.round(Number(ticket?.average ?? 0)),
+    topProducts: topProducts.map((p) => ({ name: p.name, quantity: Number(p.quantity) })),
     recentOrders,
   };
 }
@@ -505,32 +511,30 @@ export async function getAdminSummary(db: Db): Promise<AdminSummary> {
 
 /** Cliente informa que pagou o PIX. Não confirma o pagamento — apenas avisa a loja. */
 export async function customerMarkPixPaid(db: Db, token: string): Promise<OrderDto> {
-  const row = getRawOrderByToken(db, token);
+  const row = await getRawOrderByToken(db, token);
   if (!row) notFound("Pedido não encontrado.");
   if (row.payment_method !== "pix") {
     throw conflict("Este pedido não usa pagamento via PIX.", "NOT_PIX");
   }
   if (row.status === "payment_review") {
-    return toOrderDto(db, row, getSettings(db));
+    return toOrderDto(db, row, await getSettings(db));
   }
   if (row.status === "cancelled") {
     throw conflict("Este pedido foi cancelado. Fale com a loja se já realizou o pagamento.", "ORDER_CANCELLED");
   }
   if (row.status === "awaiting_payment") {
     const timestamp = nowIso();
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      db.prepare("UPDATE orders SET status = 'payment_review', payment_status = 'review', updated_at = ? WHERE id = ?").run(timestamp, row.id);
-      addHistory(db, row.id, "payment_review", "Cliente informou o pagamento via PIX — aguardando conferência da loja.", timestamp);
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
+    await db.tx(async (tx) => {
+      await tx.run("UPDATE orders SET status = 'payment_review', payment_status = 'review', updated_at = ? WHERE id = ?", [
+        timestamp,
+        row.id,
+      ]);
+      await addHistory(tx, row.id, "payment_review", "Cliente informou o pagamento via PIX — aguardando conferência da loja.", timestamp);
+    });
     return getPublicOrder(db, token);
   }
   // Já confirmado/em andamento: devolve o estado atual sem erro.
-  return toOrderDto(db, row, getSettings(db));
+  return toOrderDto(db, row, await getSettings(db));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -575,7 +579,7 @@ function defaultStatusNote(status: OrderStatus): string {
 }
 
 export async function updateOrderStatus(db: Db, id: number, status: OrderStatus, note = ""): Promise<OrderDto> {
-  const row = getRawOrderById(db, id);
+  const row = await getRawOrderById(db, id);
   if (!row) notFound("Pedido não encontrado.");
   const allowed = allowedNextStatuses(row);
   if (!allowed.includes(status)) {
@@ -594,8 +598,7 @@ export async function updateOrderStatus(db: Db, id: number, status: OrderStatus,
         : defaultStatusNote(status)
       : cleanNote || defaultStatusNote(status);
 
-  db.exec("BEGIN IMMEDIATE");
-  try {
+  await db.tx(async (tx) => {
     let paymentStatus = row.payment_status;
     let paidAt = row.paid_at;
     if (status === "delivered" || status === "picked_up") {
@@ -604,25 +607,21 @@ export async function updateOrderStatus(db: Db, id: number, status: OrderStatus,
         paidAt = timestamp;
       }
     }
-    db.prepare("UPDATE orders SET status = ?, payment_status = ?, paid_at = ?, updated_at = ? WHERE id = ?").run(
+    await tx.run("UPDATE orders SET status = ?, payment_status = ?, paid_at = ?, updated_at = ? WHERE id = ?", [
       status,
       paymentStatus,
       paidAt,
       timestamp,
       id,
-    );
-    addHistory(db, id, status, historyNote, timestamp);
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+    ]);
+    await addHistory(tx, id, status, historyNote, timestamp);
+  });
 
   return getAdminOrder(db, id);
 }
 
 export async function updateOrderPayment(db: Db, id: number, action: "confirm" | "reject"): Promise<OrderDto> {
-  const row = getRawOrderById(db, id);
+  const row = await getRawOrderById(db, id);
   if (!row) notFound("Pedido não encontrado.");
   const timestamp = nowIso();
 
@@ -633,15 +632,13 @@ export async function updateOrderPayment(db: Db, id: number, action: "confirm" |
     if (row.status !== "payment_review") {
       throw conflict("Só é possível devolver para \"Aguardando pagamento\" pedidos com PIX em conferência.", "INVALID_PAYMENT_STATE");
     }
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      db.prepare("UPDATE orders SET status = 'awaiting_payment', payment_status = 'pending', updated_at = ? WHERE id = ?").run(timestamp, id);
-      addHistory(db, id, "awaiting_payment", "Pagamento PIX não localizado. Pedido voltou para aguardar pagamento.", timestamp);
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
+    await db.tx(async (tx) => {
+      await tx.run("UPDATE orders SET status = 'awaiting_payment', payment_status = 'pending', updated_at = ? WHERE id = ?", [
+        timestamp,
+        id,
+      ]);
+      await addHistory(tx, id, "awaiting_payment", "Pagamento PIX não localizado. Pedido voltou para aguardar pagamento.", timestamp);
+    });
     return getAdminOrder(db, id);
   }
 
@@ -653,33 +650,32 @@ export async function updateOrderPayment(db: Db, id: number, action: "confirm" |
     throw conflict("Não é possível confirmar o pagamento de um pedido cancelado ou finalizado.", "INVALID_PAYMENT_STATE");
   }
 
-  db.exec("BEGIN IMMEDIATE");
-  try {
+  await db.tx(async (tx) => {
     if (row.payment_method === "pix") {
       if (!PIX_WAITING_STATUSES.includes(row.status)) {
         throw conflict("Este pedido não está aguardando conferência de PIX.", "INVALID_PAYMENT_STATE");
       }
-      db.prepare("UPDATE orders SET status = 'received', payment_status = 'paid', paid_at = ?, updated_at = ? WHERE id = ?").run(
+      await tx.run("UPDATE orders SET status = 'received', payment_status = 'paid', paid_at = ?, updated_at = ? WHERE id = ?", [
         timestamp,
         timestamp,
         id,
-      );
-      addHistory(db, id, "received", "Pagamento PIX confirmado pela loja. Pedido recebido.", timestamp);
+      ]);
+      await addHistory(tx, id, "received", "Pagamento PIX confirmado pela loja. Pedido recebido.", timestamp);
     } else {
-      db.prepare("UPDATE orders SET payment_status = 'paid', paid_at = ?, updated_at = ? WHERE id = ?").run(timestamp, timestamp, id);
-      addHistory(
-        db,
+      await tx.run("UPDATE orders SET payment_status = 'paid', paid_at = ?, updated_at = ? WHERE id = ?", [
+        timestamp,
+        timestamp,
+        id,
+      ]);
+      await addHistory(
+        tx,
         id,
         row.status,
         row.payment_method === "cash" ? "Pagamento em dinheiro confirmado pela loja." : "Pagamento no cartão confirmado pela loja.",
         timestamp,
       );
     }
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+  });
 
   return getAdminOrder(db, id);
 }

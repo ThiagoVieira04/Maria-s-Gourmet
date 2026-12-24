@@ -1,8 +1,6 @@
-import fs from "node:fs";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
-import path from "node:path";
+import { newDb } from "pg-mem";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type {
   AdminBootstrapResponse,
@@ -13,14 +11,13 @@ import type {
   StoreSettings,
 } from "../shared/types";
 import { createApp, PRODUCTION_CSP } from "./app";
-import { openDatabase, seedDatabase, type Db } from "./db";
+import { createDbFromPool, migrate, seedDatabase, type Db, type PgPoolLike } from "./db";
 
 const ADMIN = { email: "teste@mariasgourmet.com.br", password: "SenhaForte123" };
 
 let db: Db;
 let server: Server;
 let baseUrl: string;
-let uploadsDir: string;
 let adminCookie = "";
 let store: PublicStoreResponse;
 
@@ -90,10 +87,13 @@ function deliveryOrder(overrides: Record<string, unknown> = {}) {
 }
 
 beforeAll(async () => {
-  db = openDatabase(":memory:");
-  seedDatabase(db, { adminName: "Teste", adminEmail: ADMIN.email, adminPassword: ADMIN.password });
-  uploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), "mg-uploads-"));
-  const app = createApp({ db, uploadsDir, serveFrontend: false, rateLimit: false });
+  const memory = newDb();
+  const adapter = memory.adapters.createPg();
+  const pool = new adapter.Pool();
+  db = createDbFromPool(pool as unknown as PgPoolLike);
+  await migrate(db, { enableRls: false });
+  await seedDatabase(db, { adminName: "Teste", adminEmail: ADMIN.email, adminPassword: ADMIN.password });
+  const app = createApp({ db, serveFrontend: false, rateLimit: false });
   server = await new Promise<Server>((resolve) => {
     const listening = app.listen(0, () => resolve(listening));
   });
@@ -112,8 +112,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
-  db.close();
-  fs.rmSync(uploadsDir, { recursive: true, force: true });
+  await db.close();
 });
 
 describe("catálogo público", () => {

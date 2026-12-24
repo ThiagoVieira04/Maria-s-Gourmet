@@ -6,7 +6,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import multer from "multer";
 import type { AdminBootstrapResponse, AdminUser, PublicStoreResponse } from "../shared/types";
 import { config } from "./config";
-import { hashPassword, verifyPassword, type Db } from "./db";
+import { hashPassword, nowIso, verifyPassword, type Db } from "./db";
 import { HttpError } from "./errors";
 import {
   createOrder,
@@ -24,6 +24,7 @@ import {
   createProduct,
   createSession,
   createZone,
+  deleteAdminSessions,
   deleteCategory,
   deleteProduct,
   deleteSession,
@@ -56,7 +57,6 @@ import {
 
 export interface CreateAppOptions {
   db: Db;
-  uploadsDir?: string;
   distDir?: string;
   serveFrontend?: boolean;
   rateLimit?: boolean;
@@ -81,7 +81,7 @@ function isSecureRequest(req: Request): boolean {
   return req.secure || req.headers["x-forwarded-proto"] === "https";
 }
 
-function publicSettings(settings: ReturnType<typeof getSettings>) {
+function publicSettings(settings: Awaited<ReturnType<typeof getSettings>>) {
   return {
     ...settings,
     payments: {
@@ -92,9 +92,13 @@ function publicSettings(settings: ReturnType<typeof getSettings>) {
   };
 }
 
-function publicStorePayload(db: Db): PublicStoreResponse {
-  const settings = getSettings(db);
-  const zones = listZones(db, false);
+async function publicStorePayload(db: Db): Promise<PublicStoreResponse> {
+  const [settings, zones, categories, products] = await Promise.all([
+    getSettings(db),
+    listZones(db, false),
+    listCategories(db, false),
+    listProducts(db, { publicOnly: true }),
+  ]);
   const deliveryEta = zones.length
     ? {
         minMinutes: Math.min(...zones.map((zone) => zone.etaMinMinutes)),
@@ -105,8 +109,8 @@ function publicStorePayload(db: Db): PublicStoreResponse {
   return {
     settings: publicSettings(settings),
     state: computeStoreState(settings),
-    categories: listCategories(db, false),
-    products: listProducts(db, { publicOnly: true }),
+    categories,
+    products,
     zones,
     deliveryEta,
   };
@@ -153,12 +157,9 @@ export const PRODUCTION_CSP =
 
 export function createApp(options: CreateAppOptions) {
   const { db } = options;
-  const uploadsDir = options.uploadsDir ?? config.uploadsDir;
   const distDir = options.distDir ?? config.distDir;
   const serveFrontend = options.serveFrontend ?? true;
   const allow = createRateLimiter(options.rateLimit ?? true);
-
-  fs.mkdirSync(uploadsDir, { recursive: true });
 
   const app = express();
   app.disable("x-powered-by");
@@ -176,10 +177,24 @@ export function createApp(options: CreateAppOptions) {
     next();
   });
 
-  app.use("/uploads", express.static(uploadsDir, { maxAge: "7d", fallthrough: true }));
-  app.use("/uploads", (_req, res) => {
-    res.status(404).end();
-  });
+  /* Imagens enviadas pelo painel: guardadas no PostgreSQL para funcionar em ambiente serverless. */
+  app.get(
+    "/uploads/:filename",
+    asyncHandler(async (req, res) => {
+      const filename = String(req.params.filename ?? "");
+      const row = await db.get<{ mime_type: string; data: string }>(
+        "SELECT mime_type, data FROM uploads WHERE filename = ?",
+        [filename],
+      );
+      if (!row) {
+        res.status(404).end();
+        return;
+      }
+      res.setHeader("Content-Type", row.mime_type);
+      res.setHeader("Cache-Control", "public, max-age=604800, immutable");
+      res.send(Buffer.from(row.data, "base64"));
+    }),
+  );
 
   /* ------------------------------- Público ------------------------------- */
 
@@ -187,9 +202,12 @@ export function createApp(options: CreateAppOptions) {
     res.json({ ok: true, time: new Date().toISOString() });
   });
 
-  app.get("/api/store", (_req, res) => {
-    res.json(publicStorePayload(db));
-  });
+  app.get(
+    "/api/store",
+    asyncHandler(async (_req, res) => {
+      res.json(await publicStorePayload(db));
+    }),
+  );
 
   app.post(
     "/api/orders",
@@ -198,7 +216,7 @@ export function createApp(options: CreateAppOptions) {
         throw new HttpError(429, "Muitos pedidos em pouco tempo. Aguarde alguns minutos e tente novamente.", "RATE_LIMITED");
       }
       const input = parseInput(createOrderSchema, req.body);
-      const settings = getSettings(db);
+      const settings = await getSettings(db);
       const result = await createOrder(db, settings, input);
       res.status(201).json({ token: result.token, code: result.code });
     }),
@@ -231,11 +249,11 @@ export function createApp(options: CreateAppOptions) {
         throw new HttpError(429, "Muitas tentativas de login. Aguarde alguns minutos.", "RATE_LIMITED");
       }
       const { email, password } = parseInput(loginSchema, req.body);
-      const admin = findAdminByEmail(db, email);
+      const admin = await findAdminByEmail(db, email);
       if (!admin || !verifyPassword(password, admin.passwordHash)) {
         throw new HttpError(401, "E-mail ou senha inválidos.", "INVALID_CREDENTIALS");
       }
-      const token = createSession(db, admin.id, config.sessionDays);
+      const token = await createSession(db, admin.id, config.sessionDays);
       res.cookie(config.sessionCookie, token, {
         httpOnly: true,
         sameSite: "lax",
@@ -247,23 +265,25 @@ export function createApp(options: CreateAppOptions) {
     }),
   );
 
-  app.post("/api/auth/logout", (req, res) => {
-    const token = req.cookies?.[config.sessionCookie];
-    if (typeof token === "string") deleteSession(db, token);
-    res.clearCookie(config.sessionCookie, { path: "/", httpOnly: true, sameSite: "lax" });
-    res.json({ ok: true });
-  });
+  app.post(
+    "/api/auth/logout",
+    asyncHandler(async (req, res) => {
+      const token = req.cookies?.[config.sessionCookie];
+      if (typeof token === "string") await deleteSession(db, token);
+      res.clearCookie(config.sessionCookie, { path: "/", httpOnly: true, sameSite: "lax" });
+      res.json({ ok: true });
+    }),
+  );
 
-  const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
+  const requireAdmin = asyncHandler(async (req, res, next) => {
     const token = req.cookies?.[config.sessionCookie];
-    const admin = typeof token === "string" ? getAdminBySessionToken(db, token) : null;
+    const admin = typeof token === "string" ? await getAdminBySessionToken(db, token) : null;
     if (!admin) {
-      next(new HttpError(401, "Sua sessão expirou. Entre novamente.", "UNAUTHORIZED"));
-      return;
+      throw new HttpError(401, "Sua sessão expirou. Entre novamente.", "UNAUTHORIZED");
     }
     res.locals.admin = admin satisfies AdminUser;
     next();
-  };
+  });
 
   app.get("/api/auth/me", requireAdmin, (_req, res) => {
     res.json({ admin: res.locals.admin as AdminUser });
@@ -275,13 +295,13 @@ export function createApp(options: CreateAppOptions) {
     asyncHandler(async (req, res) => {
       const admin = res.locals.admin as AdminUser;
       const { currentPassword, newPassword } = parseInput(changePasswordSchema, req.body);
-      const stored = findAdminByEmail(db, admin.email);
+      const stored = await findAdminByEmail(db, admin.email);
       if (!stored || !verifyPassword(currentPassword, stored.passwordHash)) {
         throw new HttpError(400, "A senha atual está incorreta.", "INVALID_PASSWORD");
       }
-      updateAdminPassword(db, admin.id, hashPassword(newPassword));
-      db.prepare("DELETE FROM sessions WHERE user_id = ?").run(admin.id);
-      const token = createSession(db, admin.id, config.sessionDays);
+      await updateAdminPassword(db, admin.id, hashPassword(newPassword));
+      await deleteAdminSessions(db, admin.id);
+      const token = await createSession(db, admin.id, config.sessionDays);
       res.cookie(config.sessionCookie, token, {
         httpOnly: true,
         sameSite: "lax",
@@ -299,13 +319,18 @@ export function createApp(options: CreateAppOptions) {
     "/api/admin/bootstrap",
     requireAdmin,
     asyncHandler(async (_req, res) => {
-      const settings = getSettings(db);
+      const [settings, categories, products, zones] = await Promise.all([
+        getSettings(db),
+        listCategories(db, true),
+        listProducts(db),
+        listZones(db, true),
+      ]);
       const payload: AdminBootstrapResponse = {
         settings,
         state: computeStoreState(settings),
-        categories: listCategories(db, true),
-        products: listProducts(db),
-        zones: listZones(db, true),
+        categories,
+        products,
+        zones,
         admin: res.locals.admin as AdminUser,
       };
       res.json(payload);
@@ -317,7 +342,7 @@ export function createApp(options: CreateAppOptions) {
     requireAdmin,
     asyncHandler(async (req, res) => {
       const input = parseInput(settingsSchema, req.body);
-      const settings = saveSettings(db, input);
+      const settings = await saveSettings(db, input);
       res.json({ settings, state: computeStoreState(settings) });
     }),
   );
@@ -374,7 +399,7 @@ export function createApp(options: CreateAppOptions) {
     requireAdmin,
     asyncHandler(async (req, res) => {
       const input = parseInput(categoryInputSchema, req.body);
-      res.status(201).json(createCategory(db, input));
+      res.status(201).json(await createCategory(db, input));
     }),
   );
 
@@ -383,7 +408,7 @@ export function createApp(options: CreateAppOptions) {
     requireAdmin,
     asyncHandler(async (req, res) => {
       const input = parseInput(categoryInputSchema, req.body);
-      res.json(updateCategory(db, parseId(req.params.id), input));
+      res.json(await updateCategory(db, parseId(req.params.id), input));
     }),
   );
 
@@ -391,7 +416,7 @@ export function createApp(options: CreateAppOptions) {
     "/api/admin/categories/:id",
     requireAdmin,
     asyncHandler(async (req, res) => {
-      deleteCategory(db, parseId(req.params.id));
+      await deleteCategory(db, parseId(req.params.id));
       res.json({ ok: true });
     }),
   );
@@ -402,7 +427,7 @@ export function createApp(options: CreateAppOptions) {
     requireAdmin,
     asyncHandler(async (req, res) => {
       const input = parseInput(productInputSchema, req.body);
-      res.status(201).json(createProduct(db, input));
+      res.status(201).json(await createProduct(db, input));
     }),
   );
 
@@ -411,7 +436,7 @@ export function createApp(options: CreateAppOptions) {
     requireAdmin,
     asyncHandler(async (req, res) => {
       const input = parseInput(productInputSchema, req.body);
-      res.json(updateProduct(db, parseId(req.params.id), input));
+      res.json(await updateProduct(db, parseId(req.params.id), input));
     }),
   );
 
@@ -419,7 +444,7 @@ export function createApp(options: CreateAppOptions) {
     "/api/admin/products/:id",
     requireAdmin,
     asyncHandler(async (req, res) => {
-      deleteProduct(db, parseId(req.params.id));
+      await deleteProduct(db, parseId(req.params.id));
       res.json({ ok: true });
     }),
   );
@@ -430,7 +455,7 @@ export function createApp(options: CreateAppOptions) {
     requireAdmin,
     asyncHandler(async (req, res) => {
       const input = parseInput(zoneInputSchema, req.body);
-      res.status(201).json(createZone(db, input));
+      res.status(201).json(await createZone(db, input));
     }),
   );
 
@@ -439,7 +464,7 @@ export function createApp(options: CreateAppOptions) {
     requireAdmin,
     asyncHandler(async (req, res) => {
       const input = parseInput(zoneInputSchema, req.body);
-      res.json(updateZone(db, parseId(req.params.id), input));
+      res.json(await updateZone(db, parseId(req.params.id), input));
     }),
   );
 
@@ -447,7 +472,7 @@ export function createApp(options: CreateAppOptions) {
     "/api/admin/zones/:id",
     requireAdmin,
     asyncHandler(async (req, res) => {
-      deleteZone(db, parseId(req.params.id));
+      await deleteZone(db, parseId(req.params.id));
       res.json({ ok: true });
     }),
   );
@@ -462,19 +487,20 @@ export function createApp(options: CreateAppOptions) {
         else next();
       });
     },
-    (req, res, next) => {
-      try {
-        const file = req.file;
-        if (!file) throw new HttpError(400, "Selecione uma imagem para enviar.", "NO_FILE");
-        const extension = IMAGE_TYPES[file.mimetype];
-        if (!extension) throw new HttpError(400, "Formato inválido. Envie JPG, PNG ou WebP.", "INVALID_FILE_TYPE");
-        const filename = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${extension}`;
-        fs.writeFileSync(path.join(uploadsDir, filename), file.buffer);
-        res.status(201).json({ url: `/uploads/${filename}` });
-      } catch (error) {
-        next(error);
-      }
-    },
+    asyncHandler(async (req, res) => {
+      const file = req.file;
+      if (!file) throw new HttpError(400, "Selecione uma imagem para enviar.", "NO_FILE");
+      const extension = IMAGE_TYPES[file.mimetype];
+      if (!extension) throw new HttpError(400, "Formato inválido. Envie JPG, PNG ou WebP.", "INVALID_FILE_TYPE");
+      const filename = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${extension}`;
+      await db.run("INSERT INTO uploads (filename, mime_type, data, created_at) VALUES (?, ?, ?, ?)", [
+        filename,
+        file.mimetype,
+        file.buffer.toString("base64"),
+        nowIso(),
+      ]);
+      res.status(201).json({ url: `/uploads/${filename}` });
+    }),
   );
 
   app.use("/api", (_req, res) => {

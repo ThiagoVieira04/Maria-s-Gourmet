@@ -10,9 +10,11 @@ Webapp completo de pedidos online para a **Maria's Gourmet**: loja mobile-first 
 
 ## 1. Como rodar
 
-Pré-requisitos: **Node.js 22.5 ou superior** (usa o módulo nativo `node:sqlite`) e npm.
+Pré-requisitos: **Node.js 22 ou superior**, npm e um banco **PostgreSQL (Supabase)**.
 
 ```powershell
+Copy-Item .env.example .env
+# edite .env e preencha DATABASE_URL com a connection string do Supabase
 npm install
 npm run dev
 ```
@@ -20,6 +22,8 @@ npm run dev
 - Loja: http://localhost:5173
 - Painel: http://localhost:5173/admin
 - API (Express): http://localhost:3001 (o Vite faz proxy de `/api` e `/uploads`)
+
+O schema é criado automaticamente na primeira conexão (`server/db.ts`) e os dados de exemplo são inseridos se o banco estiver vazio. A versão manual da migration está em `supabase/migrations/001_init.sql`.
 
 Para rodar como em produção (um único serviço Node servindo API + site + uploads):
 
@@ -94,15 +98,15 @@ Troque a senha em **Painel → Configurações → Senha de acesso**. Ao trocar,
 
 ## 3. Arquitetura
 
-Aplicação **autossuficiente**: não exige Supabase, Mercado Pago ou outro serviço externo para funcionar.
+Aplicação **autossuficiente**: o único serviço externo obrigatório é o PostgreSQL do Supabase.
 
 | Camada | Tecnologia |
 | --- | --- |
 | Frontend | React 19, Vite 8, TypeScript 6, Tailwind CSS v4, React Router 7, TanStack Query, React Hook Form + Zod, Radix Dialog, sonner, lucide-react |
-| Backend | Node.js 22 + Express 5, `node:sqlite` (`DatabaseSync`), Zod, multer, qrcode, cookie-parser |
-| Dados | SQLite em `data/marias.sqlite` (ou `DATABASE_PATH`); uploads em `data/uploads` (ou `DATA_DIR/uploads`) |
-| Build | Vite (frontend) + tsup (servidor em `dist-server/index.js`) |
-| Testes | Vitest com `fetch` contra o app Express rodando em memória |
+| Backend | Node.js 22 + Express 5, `pg` (PostgreSQL/Supabase), Zod, multer, qrcode, cookie-parser |
+| Dados | PostgreSQL no Supabase via `DATABASE_URL`; imagens enviadas pelo painel ficam na tabela `uploads` (base64) e são servidas em `/uploads/:arquivo` |
+| Build | Vite (frontend) + tsup (servidor local) + função serverless `api/index.ts` (Vercel) |
+| Testes | Vitest com PostgreSQL em memória (`pg-mem`), `fetch` contra o app Express |
 
 ```text
 ├─ src/                 # frontend React
@@ -124,15 +128,16 @@ Aplicação **autossuficiente**: não exige Supabase, Mercado Pago ou outro serv
 
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
-| `PORT` | `3001` | Porta do servidor |
-| `DATA_DIR` | `./data` | Pasta de dados (banco + uploads) |
-| `DATABASE_PATH` | `$DATA_DIR/marias.sqlite` | Caminho do banco SQLite |
+| `DATABASE_URL` | — (obrigatória) | Connection string do PostgreSQL (na Vercel, use o Transaction pooler do Supabase, porta `6543`). |
+| `PORT` | `3001` | Porta do servidor local |
 | `DIST_DIR` | `./dist` | Pasta do build do frontend |
 | `ADMIN_NAME` | `Maria's Gourmet` | Nome exibido do administrador |
 | `ADMIN_EMAIL` | `admin@mariasgourmet.com.br` | E-mail do admin criado no seed |
 | `ADMIN_PASSWORD` | `MariaGourmet@2026` | Senha do admin criado no seed (defina uma senha própria em produção) |
 
-O admin do seed só é criado quando ainda não existe nenhum usuário. `npm run seed:reset` recria tudo do zero (cardápio, bairros, configurações e admin).
+O admin do seed só é criado quando ainda não existe nenhum usuário. `npm run seed:reset` recria tudo do zero (cardápio, bairros, configurações, uploads e admin).
+
+Detalhes de Supabase (modelo, RLS, uploads) em [`docs/SUPABASE.md`](docs/SUPABASE.md) e de deploy em [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 
@@ -168,14 +173,14 @@ O seed traz **dados de amostra** para o site já funcionar. Tudo é editável no
 
 ## 6. Deploy
 
-O app foi feito para rodar como **um único serviço Node** com volume persistente:
+O app usa **Vercel (frontend estático + função serverless Express) + Supabase (PostgreSQL)**:
 
-1. `npm ci && npm run build`
-2. Defina as variáveis de ambiente (`NODE_ENV=production`, `PORT`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DATA_DIR` apontando para um disco/volume persistente).
-3. Inicie com `node dist-server/index.js` (ou `npm start`).
-4. Coloque um proxy reverso com HTTPS (Caddy, Nginx, Cloudflare, plataforma de hospedagem) na frente. Em produção o app envia CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` e `Permissions-Policy`; a CSP libera apenas `viacep.com.br` em `connect-src`.
+1. `vercel.json` define `npm run build:web`, saída `dist`, rewrites de `/api/*` e `/uploads/*` para `api/index.ts` e fallback do SPA.
+2. Cadastre na Vercel (Production) as variáveis `DATABASE_URL` (Transaction pooler do Supabase, tipo Secret), `ADMIN_EMAIL` e `ADMIN_PASSWORD`.
+3. Faça o deploy (push na `main` ou Redeploy). O schema e o seed são criados automaticamente na primeira requisição.
+4. A função Express emite CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` e `Permissions-Policy`. A CSP libera apenas `viacep.com.br` em `connect-src`.
 
-Backup: copie `data/marias.sqlite` (e, se possível, `data/uploads`). O uploads não é apagado pelo `seed:reset`.
+Backup: use os backups do Supabase ou exporte as tabelas (`orders`, `order_items`, `products`, etc.). O guia completo está em [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 
@@ -183,7 +188,7 @@ Backup: copie `data/marias.sqlite` (e, se possível, `data/uploads`). O uploads 
 
 - `npm run lint` — sem erros nem warnings.
 - `npm run typecheck` — frontend, servidor e configs.
-- `npm test` — **28 testes** cobrindo catálogo público, preço travado no servidor, salada inclusa no snapshot, criação de pedido PIX/dinheiro/cartão, BR Code, sinalização de pagamento, confirmação/rejeição de PIX, fluxo de status, autenticação/sessão/troca de senha, CRUDs, upload, horários (fuso de Brasília e virada de meia-noite) e cabeçalhos de segurança.
+- `npm test` — **28 testes** em PostgreSQL em memória (`pg-mem`) cobrindo catálogo público, preço travado no servidor, salada inclusa no snapshot, criação de pedido PIX/dinheiro/cartão, BR Code, sinalização de pagamento, confirmação/rejeição de PIX, fluxo de status, autenticação/sessão/troca de senha, CRUDs, horários (fuso de Brasília e virada de meia-noite) e cabeçalhos de segurança.
 - QA automatizado com Playwright (Edge headless) contra o build de produção, em mobile e desktop: fluxo PIX completo (cliente → admin confirma → entregue), fluxo dinheiro + retirada com troco, ViaCEP, CRUD de bairro, status manual, validação de senha, 404, logout e responsividade do painel.
 
 ---
@@ -193,4 +198,4 @@ Backup: copie `data/marias.sqlite` (e, se possível, `data/uploads`). O uploads 
 - **PIX automático** depende de credenciais do Mercado Pago (fora do escopo atual).
 - **Notificações** (WhatsApp/e-mail) ainda não são enviadas; os botões de contato do painel abrem o WhatsApp com mensagem pronta. Um próximo passo é integrar a API oficial do WhatsApp ou e-mail transacional.
 - **Dados reais do negócio** (endereço, horários, taxas, fotos) precisam ser confirmados no painel — ver seção 5.
-- O `node:sqlite` ainda emite um `ExperimentalWarning` no terminal; é esperado no Node 22 e não afeta o funcionamento.
+- Antes de divulgar o link, crie um pedido de teste e confira o registro na tabela `orders` do Supabase.

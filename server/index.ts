@@ -2,8 +2,8 @@ import { createApp } from "./app";
 import { config } from "./config";
 import { openDatabase, seedDatabase } from "./db";
 
-const db = openDatabase(config.databasePath);
-seedDatabase(db);
+const db = await openDatabase();
+await seedDatabase(db);
 
 const app = createApp({ db, serveFrontend: true });
 
@@ -20,9 +20,9 @@ function shutdown(signal: string) {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`\n[${signal}] Encerrando servidor...`);
-  server.close(() => {
+  server.close(async () => {
     try {
-      db.close();
+      await db.close();
     } catch {
       // Banco já encerrado.
     }

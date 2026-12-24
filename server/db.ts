@@ -1,17 +1,39 @@
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import pg from "pg";
 import { config } from "./config";
 import { DEFAULT_SETTINGS, SEED_CATEGORIES, SEED_PRODUCTS, SEED_ZONES } from "./seed";
 
-export type Db = DatabaseSync;
+const { Pool } = pg;
 
-const SCHEMA = `
+type QueryResult = { rows: unknown[]; rowCount: number | null };
+
+export type QueryExecutor = (sql: string, params?: unknown[]) => Promise<QueryResult>;
+
+export interface PgClientLike {
+  query(sql: string, params?: unknown[]): Promise<QueryResult>;
+  release?: () => void;
+}
+
+export interface PgPoolLike {
+  query(sql: string, params?: unknown[]): Promise<QueryResult>;
+  connect(): Promise<PgClientLike>;
+  end(): Promise<void>;
+}
+
+export interface Db {
+  all<T>(sql: string, params?: unknown[]): Promise<T[]>;
+  get<T>(sql: string, params?: unknown[]): Promise<T | null>;
+  run(sql: string, params?: unknown[]): Promise<number>;
+  exec(sql: string): Promise<void>;
+  tx<T>(fn: (tx: Db) => Promise<T>): Promise<T>;
+  close(): Promise<void>;
+}
+
+const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS admin_users (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
-  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
@@ -27,17 +49,17 @@ CREATE TABLE IF NOT EXISTS settings (
   updated_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS categories (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
   slug TEXT NOT NULL UNIQUE,
   description TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,
-  active INTEGER NOT NULL DEFAULT 1,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS products (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
@@ -45,16 +67,16 @@ CREATE TABLE IF NOT EXISTS products (
   promo_price_cents INTEGER CHECK (promo_price_cents IS NULL OR promo_price_cents >= 0),
   image_url TEXT,
   includes TEXT NOT NULL DEFAULT '',
-  active INTEGER NOT NULL DEFAULT 1,
-  available INTEGER NOT NULL DEFAULT 1,
-  featured INTEGER NOT NULL DEFAULT 0,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  available BOOLEAN NOT NULL DEFAULT TRUE,
+  featured BOOLEAN NOT NULL DEFAULT FALSE,
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
 CREATE TABLE IF NOT EXISTS option_groups (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   min_selected INTEGER NOT NULL DEFAULT 0,
@@ -62,24 +84,24 @@ CREATE TABLE IF NOT EXISTS option_groups (
   sort_order INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS options (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   group_id INTEGER NOT NULL REFERENCES option_groups(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   price_cents INTEGER NOT NULL DEFAULT 0,
-  active INTEGER NOT NULL DEFAULT 1,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
   sort_order INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS delivery_zones (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
   fee_cents INTEGER NOT NULL DEFAULT 0,
   eta_min_minutes INTEGER NOT NULL DEFAULT 40,
   eta_max_minutes INTEGER NOT NULL DEFAULT 60,
-  active INTEGER NOT NULL DEFAULT 1,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
   sort_order INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS orders (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
   public_token TEXT NOT NULL UNIQUE,
   customer_name TEXT NOT NULL,
@@ -106,7 +128,7 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE TABLE IF NOT EXISTS order_items (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
   product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
   name TEXT NOT NULL,
@@ -119,14 +141,171 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
 CREATE TABLE IF NOT EXISTS order_status_history (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
   status TEXT NOT NULL,
   note TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_order_history_order ON order_status_history(order_id);
+CREATE TABLE IF NOT EXISTS uploads (
+  filename TEXT PRIMARY KEY,
+  mime_type TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
 `;
+
+/** RLS sem políticas: bloqueia o acesso via Data API (anon/authenticated); o servidor usa a conexão Postgres. */
+const RLS_SQL = `
+ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE option_groups ENABLE ROW LEVEL SECURITY;
+ALTER TABLE options ENABLE ROW LEVEL SECURITY;
+ALTER TABLE delivery_zones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE order_status_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE uploads ENABLE ROW LEVEL SECURITY;
+`;
+
+const DROP_SQL = `
+DROP TABLE IF EXISTS uploads CASCADE;
+DROP TABLE IF EXISTS order_status_history CASCADE;
+DROP TABLE IF EXISTS order_items CASCADE;
+DROP TABLE IF EXISTS orders CASCADE;
+DROP TABLE IF EXISTS options CASCADE;
+DROP TABLE IF EXISTS option_groups CASCADE;
+DROP TABLE IF EXISTS products CASCADE;
+DROP TABLE IF EXISTS delivery_zones CASCADE;
+DROP TABLE IF EXISTS sessions CASCADE;
+DROP TABLE IF EXISTS admin_users CASCADE;
+DROP TABLE IF EXISTS settings CASCADE;
+`;
+
+/** Converte os placeholders `?` para `$1, $2...` do PostgreSQL, ignorando `?` dentro de strings. */
+export function toPgPlaceholders(sql: string): string {
+  let index = 0;
+  let inString = false;
+  let output = "";
+  for (let i = 0; i < sql.length; i += 1) {
+    const char = sql[i];
+    if (char === "'") {
+      output += char;
+      if (inString && sql[i + 1] === "'") {
+        output += sql[i + 1];
+        i += 1;
+      } else {
+        inString = !inString;
+      }
+      continue;
+    }
+    if (char === "?" && !inString) {
+      index += 1;
+      output += `$${index}`;
+      continue;
+    }
+    output += char;
+  }
+  return output;
+}
+
+function splitSqlStatements(sql: string): string[] {
+  return sql
+    .split(";")
+    .map((statement) => statement.trim())
+    .filter(Boolean);
+}
+
+function makeDb(executor: QueryExecutor, close: () => Promise<void>): Db {
+  const db: Db = {
+    async all<T>(sql: string, params: unknown[] = []) {
+      const result = await executor(sql, params);
+      return result.rows as T[];
+    },
+    async get<T>(sql: string, params: unknown[] = []) {
+      const result = await executor(sql, params);
+      return (result.rows[0] as T | undefined) ?? null;
+    },
+    async run(sql: string, params: unknown[] = []) {
+      const result = await executor(sql, params);
+      return result.rowCount ?? 0;
+    },
+    async exec(sql: string) {
+      for (const statement of splitSqlStatements(sql)) {
+        await executor(statement);
+      }
+    },
+    async tx() {
+      throw new Error("Transações aninhadas não são suportadas.");
+    },
+    close,
+  };
+  return db;
+}
+
+/** Cria a abstração de banco em cima de um pool compatível com `pg` (usado também nos testes com pg-mem). */
+export function createDbFromPool(pool: PgPoolLike): Db {
+  const db = makeDb((sql, params) => pool.query(toPgPlaceholders(sql), params), async () => {
+    await pool.end();
+  });
+
+  db.tx = async <T>(fn: (tx: Db) => Promise<T>): Promise<T> => {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const txDb = makeDb((sql, params) => client.query(toPgPlaceholders(sql), params), async () => {});
+      const result = await fn(txDb);
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        // Conexão já encerrada.
+      }
+      throw error;
+    } finally {
+      client.release?.();
+    }
+  };
+
+  return db;
+}
+
+export async function migrate(db: Db, options: { enableRls?: boolean } = {}): Promise<void> {
+  await db.exec(SCHEMA_SQL);
+  if (options.enableRls !== false) {
+    await db.exec(RLS_SQL);
+  }
+}
+
+export async function openDatabase(connectionString = config.databaseUrl): Promise<Db> {
+  if (!connectionString) {
+    throw new Error("DATABASE_URL não configurada. Defina a URL do PostgreSQL/Supabase antes de iniciar o servidor.");
+  }
+  const isLocal = /localhost|127\.0\.0\.1/.test(connectionString);
+  const pool = new Pool({
+    connectionString,
+    ssl: isLocal ? undefined : { rejectUnauthorized: false },
+    max: 3,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 10_000,
+  });
+  pool.on("error", (error) => console.error("[postgres] erro inesperado no pool:", error.message));
+  const db = createDbFromPool(pool as unknown as PgPoolLike);
+  await migrate(db);
+  return db;
+}
+
+/** Apaga todas as tabelas e recria o schema (use apenas em ambiente de demonstração/teste). */
+export async function resetDatabase(db: Db): Promise<void> {
+  await db.exec(DROP_SQL);
+  await migrate(db);
+}
 
 export function nowIso(): string {
   return new Date().toISOString();
@@ -164,90 +343,74 @@ export function slugify(value: string): string {
     .slice(0, 60) || "categoria";
 }
 
-export function openDatabase(databasePath: string): Db {
-  if (databasePath !== ":memory:") {
-    fs.mkdirSync(path.dirname(databasePath), { recursive: true });
-  }
-  const db = new DatabaseSync(databasePath);
-  db.exec("PRAGMA foreign_keys = ON;");
-  if (databasePath !== ":memory:") db.exec("PRAGMA journal_mode = WAL;");
-  db.exec(SCHEMA);
-  return db;
-}
-
 export interface SeedOptions {
   adminName?: string;
   adminEmail?: string;
   adminPassword?: string;
 }
 
-export function seedDatabase(db: Db, options: SeedOptions = {}): void {
+export async function seedDatabase(db: Db, options: SeedOptions = {}): Promise<void> {
   const now = nowIso();
 
-  const settingsRow = db.prepare("SELECT COUNT(*) AS count FROM settings").get() as { count: number };
-  if (settingsRow.count === 0) {
-    db.prepare("INSERT INTO settings (id, data, updated_at) VALUES (1, ?, ?)").run(JSON.stringify(DEFAULT_SETTINGS), now);
+  const settingsRow = await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM settings");
+  if (Number(settingsRow?.count ?? 0) === 0) {
+    await db.run("INSERT INTO settings (id, data, updated_at) VALUES (1, ?, ?)", [JSON.stringify(DEFAULT_SETTINGS), now]);
   }
 
-  const categoryRow = db.prepare("SELECT COUNT(*) AS count FROM categories").get() as { count: number };
-  if (categoryRow.count === 0) {
-    const insertCategory = db.prepare(
-      "INSERT INTO categories (name, slug, description, sort_order, active, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)",
-    );
-    const insertProduct = db.prepare(
-      `INSERT INTO products
-        (category_id, name, description, price_cents, promo_price_cents, image_url, includes, active, available, featured, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
-    );
-    const insertZone = db.prepare(
-      "INSERT INTO delivery_zones (name, fee_cents, eta_min_minutes, eta_max_minutes, active, sort_order) VALUES (?, ?, ?, ?, 1, ?)",
-    );
-
-    db.exec("BEGIN IMMEDIATE");
-    try {
+  const categoryRow = await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM categories");
+  if (Number(categoryRow?.count ?? 0) === 0) {
+    await db.tx(async (tx) => {
       const categoryIds = new Map<string, number>();
       for (const category of SEED_CATEGORIES) {
-        const info = insertCategory.run(category.name, category.slug, category.description, category.sortOrder, now, now);
-        categoryIds.set(category.slug, Number(info.lastInsertRowid));
+        const inserted = await tx.get<{ id: number }>(
+          "INSERT INTO categories (name, slug, description, sort_order, active, created_at, updated_at) VALUES (?, ?, ?, ?, TRUE, ?, ?) RETURNING id",
+          [category.name, category.slug, category.description, category.sortOrder, now, now],
+        );
+        if (!inserted) throw new Error(`Categoria não criada no seed: ${category.slug}`);
+        categoryIds.set(category.slug, inserted.id);
       }
       for (const product of SEED_PRODUCTS) {
         const categoryId = categoryIds.get(product.categorySlug);
         if (!categoryId) throw new Error(`Categoria não encontrada no seed: ${product.categorySlug}`);
-        insertProduct.run(
-          categoryId,
-          product.name,
-          product.description,
-          product.priceCents,
-          product.promoPriceCents ?? null,
-          product.imageUrl,
-          product.includes,
-          product.available === false ? 0 : 1,
-          product.featured ? 1 : 0,
-          product.sortOrder,
-          now,
-          now,
+        await tx.run(
+          `INSERT INTO products
+            (category_id, name, description, price_cents, promo_price_cents, image_url, includes, active, available, featured, sort_order, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, TRUE, ?, ?, ?, ?, ?)`,
+          [
+            categoryId,
+            product.name,
+            product.description,
+            product.priceCents,
+            product.promoPriceCents ?? null,
+            product.imageUrl,
+            product.includes,
+            product.available !== false,
+            Boolean(product.featured),
+            product.sortOrder,
+            now,
+            now,
+          ],
         );
       }
       for (const zone of SEED_ZONES) {
-        insertZone.run(zone.name, zone.feeCents, zone.etaMinMinutes, zone.etaMaxMinutes, zone.sortOrder);
+        await tx.run(
+          "INSERT INTO delivery_zones (name, fee_cents, eta_min_minutes, eta_max_minutes, active, sort_order) VALUES (?, ?, ?, ?, TRUE, ?)",
+          [zone.name, zone.feeCents, zone.etaMinMinutes, zone.etaMaxMinutes, zone.sortOrder],
+        );
       }
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
+    });
   }
 
-  const adminRow = db.prepare("SELECT COUNT(*) AS count FROM admin_users").get() as { count: number };
-  if (adminRow.count === 0) {
+  const adminRow = await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM admin_users");
+  if (Number(adminRow?.count ?? 0) === 0) {
     const email = (options.adminEmail ?? config.adminEmail).trim().toLowerCase();
     const password = options.adminPassword ?? config.adminPassword;
     const name = options.adminName ?? config.adminName;
-    db.prepare("INSERT INTO admin_users (name, email, password_hash, created_at) VALUES (?, ?, ?, ?)").run(
+    await db.run("INSERT INTO admin_users (name, email, password_hash, created_at) VALUES (?, ?, ?, ?)", [
       name,
       email,
       hashPassword(password),
       now,
-    );
+    ]);
   }
 }
