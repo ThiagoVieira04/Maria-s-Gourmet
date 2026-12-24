@@ -122,7 +122,7 @@ export function HomePage() {
                 loading="eager"
                 fetchPriority="high"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-wine-950/90 via-wine-950/40 to-transparent p-5 pt-16">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-wine-950/90 via-wine-950/40 to-transparent p-5 pt-16 pb-20 sm:pb-16">
                 <p className="text-xs font-bold tracking-[0.18em] text-gold-300 uppercase">Feito hoje, com carinho</p>
                 <p className="mt-1 font-display text-xl font-semibold text-cream-50">Almoço ou jantar resolvido, sem complicação.</p>
               </div>
