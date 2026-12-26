@@ -4,8 +4,8 @@ dist/
 dist-server/
 coverage/
 *.tsbuildinfo
-# Função serverless gerada pelo tsup (build:api)
-api/index.js
+# Função serverless gerada pelo tsup (build:api). O bundle api/index.js é versionado
+# porque a Vercel valida o bloco "functions" do vercel.json antes de rodar o build.
 api/index.js.map
 
 # Dados locais (banco SQLite e uploads)
