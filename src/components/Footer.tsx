@@ -13,7 +13,7 @@ export function StoreFooter({ settings }: { settings: PublicStoreSettings }) {
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div className="sm:col-span-2 lg:col-span-1">
           <div className="flex items-center gap-3">
-            <Logo />
+            <Logo className="size-14 rounded-2xl sm:size-16" animated />
             <div>
               <p className="font-display text-xl font-semibold text-cream-50">{settings.store.name}</p>
               <p className="text-xs tracking-wide text-gold-300">Quentinhas caseiras</p>

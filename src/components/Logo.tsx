@@ -1,15 +1,32 @@
 import { cn } from "../lib/format";
 
-export function Logo({ className, priority = false }: { className?: string; priority?: boolean }) {
+export function Logo({
+  className,
+  priority = false,
+  animated = false,
+}: {
+  className?: string;
+  priority?: boolean;
+  animated?: boolean;
+}) {
   return (
-    <img
-      src="/brand/logo.webp"
-      alt="Maria's Gourmet"
-      width={96}
-      height={96}
-      loading={priority ? "eager" : "lazy"}
-      decoding="async"
-      className={cn("size-12 rounded-2xl object-cover shadow-sm ring-2 ring-gold-400/60", className)}
-    />
+    <span
+      className={cn(
+        "relative inline-grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl bg-wine-900 shadow-sm ring-2 ring-gold-400/60",
+        animated && "logo-animated",
+        className,
+      )}
+    >
+      <img
+        src="/brand/logo.webp"
+        alt="Maria's Gourmet"
+        width={96}
+        height={96}
+        loading={priority || animated ? "eager" : "lazy"}
+        decoding="async"
+        className="size-full object-cover"
+      />
+      {animated ? <span aria-hidden="true" className="logo-shine" /> : null}
+    </span>
   );
 }

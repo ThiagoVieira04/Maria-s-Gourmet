@@ -162,6 +162,61 @@
   }
 }
 
+.logo-animated {
+  animation: logo-breathe 4.2s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform, filter;
+}
+
+.logo-shine {
+  position: absolute;
+  inset: -25%;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 250 242 / 0.55) 50%, transparent 65%);
+  transform: translateX(-140%) skewX(-18deg);
+  animation: logo-shine 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes logo-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 0 rgb(228 180 90 / 0));
+  }
+  30% {
+    transform: scale(1.05) rotate(-1.5deg);
+    filter: drop-shadow(0 0 10px rgb(228 180 90 / 0.55));
+  }
+  55% {
+    transform: scale(1.06) rotate(1.5deg);
+    filter: drop-shadow(0 0 16px rgb(228 180 90 / 0.75));
+  }
+  75% {
+    transform: scale(1.02) rotate(0deg);
+    filter: drop-shadow(0 0 6px rgb(228 180 90 / 0.35));
+  }
+}
+
+@keyframes logo-shine {
+  0%,
+  45% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  75%,
+  100% {
+    transform: translateX(140%) skewX(-18deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-animated {
+    animation: none;
+  }
+  .logo-shine {
+    display: none;
+  }
+}
+
 @media print {
   body {
     background: #fff !important;

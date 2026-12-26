@@ -129,7 +129,7 @@ export function HomePage() {
             </div>
             <div className="absolute -top-4 -left-3 rotate-[-6deg] rounded-2xl bg-cream-50 px-4 py-3 text-wine-900 shadow-xl sm:-left-6">
               <div className="flex items-center gap-2.5">
-                <Logo className="size-11 rounded-xl" priority />
+                <Logo className="size-14 rounded-2xl sm:size-16" priority animated />
                 <div className="leading-tight">
                   <p className="font-display text-base font-semibold">Maria's Gourmet</p>
                   <p className="text-[11px] font-semibold text-gold-600">Sabor de comida de casa</p>
@@ -241,7 +241,7 @@ export function HomePage() {
         <div className="pattern-wine relative overflow-hidden rounded-[2rem] px-6 py-10 text-center text-cream-50 sm:px-10 sm:py-12">
           <div className="pattern-dots pointer-events-none absolute inset-0 opacity-30" aria-hidden />
           <div className="relative">
-            <Logo className="mx-auto size-16 rounded-2xl" />
+            <Logo className="mx-auto size-20 rounded-3xl sm:size-24" animated />
             <h2 className="mx-auto mt-5 max-w-2xl text-balance font-display text-3xl font-semibold sm:text-4xl">
               Bateu a fome? A gente resolve com uma quentinha caprichada.
             </h2>

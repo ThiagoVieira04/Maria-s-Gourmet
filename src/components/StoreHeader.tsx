@@ -20,7 +20,7 @@ export function StoreHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-gold-500/15 bg-wine-900/95 text-cream-50 shadow-[0_8px_30px_-18px_rgb(0_0_0/0.6)] backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2.5">
           {backTo ? (
             <Link
@@ -32,9 +32,9 @@ export function StoreHeader({
             </Link>
           ) : null}
           <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="Maria's Gourmet — início">
-            <Logo className="size-10 rounded-xl" priority />
+            <Logo className="size-12 rounded-2xl sm:size-14" priority animated />
             <span className="min-w-0">
-              <span className="block truncate font-display text-lg leading-tight font-semibold text-cream-50">
+              <span className="block truncate font-display text-lg leading-tight font-semibold text-cream-50 sm:text-xl">
                 Maria's Gourmet
               </span>
               <span className="hidden text-[11px] tracking-wide text-gold-300 sm:block">Piabetá, Magé/RJ</span>

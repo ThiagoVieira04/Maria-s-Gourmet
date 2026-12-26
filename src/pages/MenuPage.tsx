@@ -104,7 +104,7 @@ export function MenuPage() {
       ) : null}
 
       {/* Busca + categorias */}
-      <div className="sticky top-16 z-30 border-b border-wine-700/8 bg-cream-50/95 backdrop-blur-md">
+      <div className="sticky top-18 z-30 border-b border-wine-700/8 bg-cream-50/95 backdrop-blur-md sm:top-20">
         <div className="mx-auto max-w-6xl px-5 py-3 sm:px-6 lg:px-8">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-ink-soft/60" aria-hidden />
@@ -180,7 +180,7 @@ export function MenuPage() {
             {categoriesWithProducts.map((category) => {
               const products = filteredProducts.filter((product) => product.categoryId === category.id);
               return (
-                <section key={category.id} id={`categoria-${category.slug}`} className="scroll-mt-40">
+                <section key={category.id} id={`categoria-${category.slug}`} className="scroll-mt-44 sm:scroll-mt-48">
                   <div className="mb-4 flex items-end justify-between gap-4">
                     <div>
                       <h2 className="font-display text-2xl font-semibold text-wine-900 sm:text-[1.7rem]">{category.name}</h2>
