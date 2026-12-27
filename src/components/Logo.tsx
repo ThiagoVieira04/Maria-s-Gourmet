@@ -4,10 +4,13 @@ export function Logo({
   className,
   priority = false,
   animated = false,
+  alt = "",
 }: {
   className?: string;
   priority?: boolean;
   animated?: boolean;
+  /** Texto alternativo; por padrão é decorativo, pois o nome da loja aparece ao lado. */
+  alt?: string;
 }) {
   return (
     <span
@@ -19,7 +22,7 @@ export function Logo({
     >
       <img
         src="/brand/logo.webp"
-        alt="Maria's Gourmet"
+        alt={alt}
         width={96}
         height={96}
         loading={priority || animated ? "eager" : "lazy"}

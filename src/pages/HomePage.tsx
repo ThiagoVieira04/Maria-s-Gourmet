@@ -8,8 +8,9 @@ import { Logo } from "../components/Logo";
 import { FeaturedCard } from "../components/ProductCard";
 import { ProductModal } from "../components/ProductModal";
 import { StoreHeader } from "../components/StoreHeader";
-import { ErrorState, PageLoader, SectionTitle } from "../components/ui";
+import { ErrorState, PageLoader, SectionTitle, SkipLink } from "../components/ui";
 import { useStore } from "../lib/store";
+import { usePageTitle } from "../lib/use-page-title";
 
 const STEPS = [
   {
@@ -30,14 +31,22 @@ const STEPS = [
 ];
 
 export function HomePage() {
+  usePageTitle("Maria's Gourmet — Quentinhas caseiras em Piabetá, Magé/RJ");
   const { data: store, isLoading, isError, refetch } = useStore();
   const [selectedProduct, setSelectedProduct] = useState<ProductDto | null>(null);
 
   if (isLoading) return <PageLoader label="Preparando o cardápio..." />;
   if (isError || !store) {
     return (
-      <div className="grid min-h-dvh place-items-center">
-        <ErrorState message="Não conseguimos carregar a loja agora. Verifique sua conexão e tente novamente." onRetry={() => void refetch()} />
+      <div className="min-h-dvh bg-page">
+        <SkipLink />
+        <main id="conteudo" tabIndex={-1} className="grid min-h-dvh place-items-center focus:outline-none">
+          <ErrorState
+            titleAs="h1"
+            message="Não conseguimos carregar a loja agora. Verifique sua conexão e tente novamente."
+            onRetry={() => void refetch()}
+          />
+        </main>
       </div>
     );
   }
@@ -50,8 +59,10 @@ export function HomePage() {
 
   return (
     <div className="min-h-dvh bg-page">
+      <SkipLink />
       <StoreHeader state={state} />
 
+      <main id="conteudo" tabIndex={-1} className="focus:outline-none">
       {/* Hero */}
       <section className="pattern-wine relative overflow-hidden text-cream-50">
         <div className="pattern-dots pointer-events-none absolute inset-0 opacity-40" aria-hidden />
@@ -66,7 +77,7 @@ export function HomePage() {
                 conforto do seu lar.
               </em>
             </h1>
-            <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-cream-100/85 sm:text-lg">
+            <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-cream-100 sm:text-lg">
               Comida de verdade, feita com carinho: arroz soltinho, feijão temperado, carne no ponto e{" "}
               <strong className="font-bold text-cream-50">salada à parte grátis</strong> em todas as quentinhas.
             </p>
@@ -163,7 +174,7 @@ export function HomePage() {
                   <benefit.icon className="size-5" />
                 </div>
                 <div>
-                  <h3 className="font-sans text-sm font-bold text-heading">{benefit.title}</h3>
+                  <p className="font-sans text-sm font-bold text-heading">{benefit.title}</p>
                   <p className="mt-0.5 text-xs leading-relaxed text-fg-soft sm:text-[13px]">{benefit.text}</p>
                 </div>
               </div>
@@ -181,7 +192,7 @@ export function HomePage() {
           />
           <Link
             to="/cardapio"
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-brand-fg transition-colors hover:text-accent"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-bold text-brand-fg transition-colors hover:text-accent"
           >
             Ver cardápio completo <ArrowRight className="size-4" />
           </Link>
@@ -221,7 +232,7 @@ export function HomePage() {
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {STEPS.map((step, index) => (
               <div key={step.title} className="relative rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
-                <span className="absolute top-5 right-5 font-display text-4xl leading-none font-semibold text-gold-300/70">
+                <span className="absolute top-5 right-5 font-display text-4xl leading-none font-semibold text-gold-600">
                   0{index + 1}
                 </span>
                 <div className="grid size-12 place-items-center rounded-2xl bg-primary text-gold-300">
@@ -244,7 +255,7 @@ export function HomePage() {
             <h2 className="mx-auto mt-5 max-w-2xl text-balance font-display text-3xl font-semibold sm:text-4xl">
               Bateu a fome? A gente resolve com uma quentinha caprichada.
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-cream-100/80 sm:text-base">
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-cream-100 sm:text-base">
               {settings.store.addressLine} • PIX, dinheiro ou cartão na entrega/retirada.
             </p>
             <Link
@@ -256,6 +267,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      </main>
 
       <StoreFooter settings={settings} />
       <CartDrawer store={store} />

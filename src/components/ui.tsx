@@ -1,7 +1,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Loader2, X } from "lucide-react";
 import {
+  createContext,
   forwardRef,
+  useContext,
+  useId,
+  type AriaAttributes,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -26,10 +30,10 @@ const buttonVariants: Record<ButtonVariant, string> = {
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "h-9 px-3.5 text-sm gap-1.5 rounded-xl",
+  sm: "h-11 px-4 text-sm gap-1.5 rounded-xl",
   md: "h-11 px-5 text-sm gap-2 rounded-xl",
   lg: "h-13 px-6 text-base gap-2.5 rounded-2xl",
-  icon: "h-10 w-10 rounded-xl",
+  icon: "size-11 rounded-xl",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -63,6 +67,29 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 /* -------------------------------- Formulário ------------------------------ */
 
+interface FieldContextValue {
+  inputId?: string;
+  errorId?: string;
+  hintId?: string;
+  invalid: boolean;
+  required: boolean;
+}
+
+const FieldContext = createContext<FieldContextValue | null>(null);
+
+/** Liga o campo ao rótulo, à mensagem de erro e à dica do `Field` mais próximo. */
+function useFieldAria(props: { id?: string } & Pick<AriaAttributes, "aria-describedby" | "aria-invalid" | "aria-required">) {
+  const field = useContext(FieldContext);
+  if (!field) return {};
+  const describedBy = [props["aria-describedby"], field.errorId, field.hintId].filter(Boolean).join(" ") || undefined;
+  return {
+    id: props.id ?? field.inputId,
+    "aria-invalid": props["aria-invalid"] ?? (field.invalid ? true : undefined),
+    "aria-describedby": describedBy,
+    "aria-required": props["aria-required"] ?? (field.required ? true : undefined),
+  };
+}
+
 export function Field({
   label,
   htmlFor,
@@ -80,49 +107,74 @@ export function Field({
   children: ReactNode;
   className?: string;
 }) {
+  const reactId = useId();
+  const baseId = htmlFor ?? reactId;
+  const errorId = error ? `${baseId}-error` : undefined;
+  const hintId = !error && hint ? `${baseId}-hint` : undefined;
+
   return (
-    <div className={cn("space-y-1.5", className)}>
-      {label ? (
-        <label htmlFor={htmlFor} className="block text-sm font-semibold text-fg">
-          {label}
-          {required ? <span className="text-brand-fg"> *</span> : null}
-        </label>
-      ) : null}
-      {children}
-      {error ? (
-        <p role="alert" className="text-xs font-semibold text-danger">
-          {error}
-        </p>
-      ) : hint ? (
-        <p className="text-xs leading-relaxed text-fg-soft">{hint}</p>
-      ) : null}
-    </div>
+    <FieldContext.Provider
+      value={{
+        inputId: baseId,
+        errorId,
+        hintId,
+        invalid: Boolean(error),
+        required: Boolean(required),
+      }}
+    >
+      <div className={cn("space-y-1.5", className)}>
+        {label ? (
+          <label htmlFor={baseId} className="block text-sm font-semibold text-fg">
+            {label}
+            {required ? (
+              <span className="text-brand-fg" aria-hidden>
+                {" "}
+                *
+              </span>
+            ) : null}
+          </label>
+        ) : null}
+        {children}
+        {error ? (
+          <p id={errorId} role="alert" className="text-xs font-semibold text-danger">
+            {error}
+          </p>
+        ) : hint ? (
+          <p id={hintId} className="text-xs leading-relaxed text-fg-soft">
+            {hint}
+          </p>
+        ) : null}
+      </div>
+    </FieldContext.Provider>
   );
 }
 
 const fieldBase =
-  "w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] text-fg placeholder:text-fg-soft/55 shadow-[inset_0_1px_2px_rgb(42_7_11/0.04)] transition-colors focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-fg-soft";
+  "w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] text-fg placeholder:text-fg-soft/85 shadow-[inset_0_1px_2px_rgb(42_7_11/0.04)] transition-colors focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-fg-soft aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:ring-danger/30";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...props },
   ref,
 ) {
-  return <input ref={ref} className={cn(fieldBase, "h-11", className)} {...props} />;
+  const fieldAria = useFieldAria(props);
+  return <input ref={ref} className={cn(fieldBase, "h-11", className)} {...props} {...fieldAria} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea(
   { className, rows = 3, ...props },
   ref,
 ) {
-  return <textarea ref={ref} rows={rows} className={cn(fieldBase, "resize-y py-2.5 leading-relaxed", className)} {...props} />;
+  const fieldAria = useFieldAria(props);
+  return <textarea ref={ref} rows={rows} className={cn(fieldBase, "resize-y py-2.5 leading-relaxed", className)} {...props} {...fieldAria} />;
 });
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select(
   { className, children, ...props },
   ref,
 ) {
+  const fieldAria = useFieldAria(props);
   return (
-    <select ref={ref} className={cn(fieldBase, "h-11 cursor-pointer pr-9", className)} {...props}>
+    <select ref={ref} className={cn(fieldBase, "h-11 cursor-pointer pr-9", className)} {...props} {...fieldAria}>
       {children}
     </select>
   );
@@ -157,7 +209,7 @@ export function Toggle({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors",
+          "relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors after:absolute after:-inset-2.5 after:content-['']",
           checked ? "bg-leaf-500" : "bg-primary-soft-hover",
         )}
       >
@@ -216,7 +268,7 @@ export function Modal({
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-wine-950/55 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
           <Dialog.Content
-            aria-describedby={description ? undefined : undefined}
+            {...(description ? {} : { "aria-describedby": undefined })}
             className="fixed inset-y-0 right-0 z-50 flex w-full max-w-full flex-col bg-surface shadow-2xl outline-none data-[state=open]:animate-[slide-in-right_0.28s_cubic-bezier(0.22,1,0.36,1)] sm:max-w-xl"
           >
             <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
@@ -230,7 +282,7 @@ export function Modal({
                 <button
                   type="button"
                   aria-label="Fechar"
-                  className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-primary-soft text-brand-fg transition-colors hover:bg-primary-soft-hover"
+                  className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-primary-soft text-brand-fg transition-colors hover:bg-primary-soft-hover"
                 >
                   <X className="size-5" />
                 </button>
@@ -264,7 +316,7 @@ export function Modal({
               <button
                 type="button"
                 aria-label="Fechar"
-                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-primary-soft text-brand-fg transition-colors hover:bg-primary-soft-hover"
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-primary-soft text-brand-fg transition-colors hover:bg-primary-soft-hover"
               >
                 <X className="size-5" />
               </button>
@@ -280,6 +332,25 @@ export function Modal({
 
 /* ------------------------------- Utilitários ------------------------------ */
 
+/** Link "Pular para o conteúdo" — visível apenas ao receber foco pelo teclado. */
+export function SkipLink() {
+  return (
+    <a
+      href="#conteudo"
+      onClick={(event) => {
+        event.preventDefault();
+        const main = document.getElementById("conteudo");
+        if (!main) return;
+        main.focus({ preventScroll: true });
+        main.scrollIntoView({ block: "start" });
+      }}
+      className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-xl focus:bg-gold-500 focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-wine-900 focus:shadow-lg"
+    >
+      Pular para o conteúdo principal
+    </a>
+  );
+}
+
 export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cn("size-5 animate-spin text-accent", className)} aria-hidden />;
 }
@@ -293,11 +364,24 @@ export function PageLoader({ label = "Carregando..." }: { label?: string }) {
   );
 }
 
-export function ErrorState({ title, message, onRetry }: { title?: string; message: string; onRetry?: () => void }) {
+export function ErrorState({
+  title,
+  message,
+  onRetry,
+  titleAs: Title = "h2",
+}: {
+  title?: string;
+  message: string;
+  onRetry?: () => void;
+  /** Use "h1" quando a mensagem de erro for o único conteúdo da página. */
+  titleAs?: "h1" | "h2";
+}) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-16 text-center">
-      <div className="grid size-12 place-items-center rounded-2xl bg-primary-soft text-2xl">😕</div>
-      <h2 className="font-display text-xl font-semibold text-heading">{title ?? "Algo saiu do forno errado"}</h2>
+      <div className="grid size-12 place-items-center rounded-2xl bg-primary-soft text-2xl" aria-hidden>
+        😕
+      </div>
+      <Title className="font-display text-xl font-semibold text-heading">{title ?? "Algo saiu do forno errado"}</Title>
       <p className="text-sm leading-relaxed text-fg-soft">{message}</p>
       {onRetry ? (
         <Button variant="outline" onClick={onRetry} className="mt-2">

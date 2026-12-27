@@ -295,7 +295,7 @@ export function AdminDeliveryPage() {
                       disabled={toggleMutation.isPending}
                       onClick={() => toggleMutation.mutate(zone)}
                       className={cn(
-                        "h-9 cursor-pointer rounded-xl px-3 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-60",
+                        "inline-flex h-11 cursor-pointer items-center rounded-xl px-3.5 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-60",
                         zone.active ? "bg-success-soft text-success hover:bg-success-soft/70" : "bg-surface-3 text-brand-fg hover:bg-surface-3",
                       )}
                     >
@@ -304,7 +304,7 @@ export function AdminDeliveryPage() {
                     <button
                       type="button"
                       onClick={() => setZoneModal({ open: true, zone })}
-                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-brand-fg transition-colors hover:bg-primary hover:text-cream-50"
+                      className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-xs font-bold text-brand-fg transition-colors hover:bg-primary hover:text-cream-50"
                     >
                       <Pencil className="size-3.5" /> Editar
                     </button>
@@ -312,7 +312,7 @@ export function AdminDeliveryPage() {
                       type="button"
                       onClick={() => setDeleteTarget(zone)}
                       aria-label={`Excluir ${zone.name}`}
-                      className="grid size-9 cursor-pointer place-items-center rounded-xl border border-danger-line bg-surface text-danger transition-colors hover:bg-red-600 hover:text-white"
+                      className="grid size-11 cursor-pointer place-items-center rounded-xl border border-danger-line bg-surface text-danger transition-colors hover:bg-red-600 hover:text-white"
                     >
                       <Trash2 className="size-3.5" />
                     </button>

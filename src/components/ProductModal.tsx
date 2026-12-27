@@ -3,6 +3,7 @@ import { Check, Minus, Plus, Salad, ShoppingBag, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { OptionGroupDto, ProductDto } from "../../shared/types";
+import { announce } from "../lib/announce";
 import { useCart } from "../lib/cart";
 import { cn, formatBRL } from "../lib/format";
 import { Button } from "./ui";
@@ -128,6 +129,8 @@ export function ProductModal({
       notes: notes.trim(),
       includes: product!.includes,
     });
+    const addedLabel = `${quantity} ${quantity === 1 ? "unidade" : "unidades"} de ${product!.name} ${quantity === 1 ? "adicionada" : "adicionadas"} à sacola.`;
+    announce(addedLabel);
     toast.success(`${quantity}× ${product!.name} adicionado à sacola`, {
       description: formatBRL(unitPrice * quantity),
       action: { label: "Ver sacola", onClick: openCart },
@@ -155,7 +158,7 @@ export function ProductModal({
               <button
                 type="button"
                 aria-label="Fechar"
-                className="absolute top-3 right-3 grid size-10 cursor-pointer place-items-center rounded-full bg-surface/95 text-heading shadow-md transition-colors hover:bg-surface-2"
+                className="absolute top-3 right-3 grid size-11 cursor-pointer place-items-center rounded-full bg-surface/95 text-heading shadow-md transition-colors hover:bg-surface-2"
               >
                 <X className="size-5" />
               </button>
@@ -188,7 +191,7 @@ export function ProductModal({
                 <Salad className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
                 <div>
                   <p className="text-sm font-bold text-success">{product.includes}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-success/80">
+                  <p className="mt-0.5 text-xs leading-relaxed text-success">
                     Já vai inclusa no pedido, sem custo extra. Se não quiser, escreva “sem salada” na observação.
                   </p>
                 </div>
@@ -279,9 +282,9 @@ export function ProductModal({
                   value={notes}
                   onChange={(event) => setNotes(event.target.value)}
                   placeholder="Ex.: sem salada, sem cebola, pouco feijão..."
-                  className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 pr-14 text-[15px] leading-relaxed text-fg placeholder:text-fg-soft/55 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
+                  className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 pr-14 text-[15px] leading-relaxed text-fg placeholder:text-fg-soft/85 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
                 />
-                <span className="absolute right-3 bottom-2.5 text-[11px] text-fg-soft/70">
+                <span className="absolute right-3 bottom-2.5 text-[11px] text-fg-soft">
                   {notes.length}/{MAX_NOTE}
                 </span>
               </div>
@@ -298,7 +301,7 @@ export function ProductModal({
                         type="button"
                         onClick={() => toggleChip(chip)}
                         className={cn(
-                          "cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                          "inline-flex min-h-11 cursor-pointer items-center rounded-full border px-3.5 text-xs font-semibold transition-colors",
                           active
                             ? "border-primary bg-primary text-cream-50"
                             : "border-line bg-surface text-brand-fg hover:border-gold-500 hover:bg-accent-soft/60",
@@ -325,21 +328,27 @@ export function ProductModal({
               </p>
             ) : null}
             <div className="flex items-center gap-3">
-              <div className="inline-flex h-12 shrink-0 items-center rounded-full border border-line bg-surface">
+              <div
+                className="inline-flex h-12 shrink-0 items-center rounded-full border border-line bg-surface"
+                role="group"
+                aria-label={`Quantidade de ${product.name}`}
+              >
                 <button
                   type="button"
                   onClick={() => setQuantity((value) => Math.max(1, value - 1))}
-                  aria-label="Diminuir quantidade"
+                  aria-label={`Diminuir quantidade de ${product.name}`}
                   disabled={quantity <= 1}
                   className="grid size-11 cursor-pointer place-items-center rounded-full text-brand-fg transition-colors hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <Minus className="size-4" />
                 </button>
-                <span className="w-7 text-center text-base font-extrabold text-fg">{quantity}</span>
+                <span className="w-7 text-center text-base font-extrabold text-fg tabular-nums" role="status" aria-live="polite">
+                  {quantity}
+                </span>
                 <button
                   type="button"
                   onClick={() => setQuantity((value) => Math.min(50, value + 1))}
-                  aria-label="Aumentar quantidade"
+                  aria-label={`Aumentar quantidade de ${product.name}`}
                   disabled={quantity >= 50}
                   className="grid size-11 cursor-pointer place-items-center rounded-full text-brand-fg transition-colors hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-35"
                 >

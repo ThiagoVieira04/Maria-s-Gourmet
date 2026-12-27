@@ -15,8 +15,8 @@ function CartLine({ item }: { item: CartItem }) {
         {item.imageUrl ? (
           <img src={item.imageUrl} alt="" className="size-full object-cover" loading="lazy" />
         ) : (
-          <div className="grid size-full place-items-center text-fg-soft/40">
-            <UtensilsCrossed className="size-7" />
+          <div className="grid size-full place-items-center text-fg-soft/70">
+            <UtensilsCrossed className="size-7" aria-hidden />
           </div>
         )}
       </div>
@@ -39,31 +39,33 @@ function CartLine({ item }: { item: CartItem }) {
           <button
             type="button"
             onClick={() => removeItem(item.key)}
-            aria-label={`Remover ${item.name}`}
-            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-fg-soft transition-colors hover:bg-danger-soft hover:text-danger"
+            aria-label={`Remover ${item.name} da sacola`}
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-fg-soft transition-colors hover:bg-danger-soft hover:text-danger"
           >
             <Trash2 className="size-4" />
           </button>
         </div>
 
         <div className="mt-2.5 flex items-center justify-between gap-2">
-          <div className="inline-flex items-center rounded-full border border-line bg-surface">
+          <div className="inline-flex items-center rounded-full border border-line bg-surface" role="group" aria-label={`Quantidade de ${item.name}`}>
             <button
               type="button"
               onClick={() => setQuantity(item.key, item.quantity - 1)}
-              aria-label="Diminuir quantidade"
-              className="grid size-8 cursor-pointer place-items-center rounded-full text-brand-fg transition-colors hover:bg-primary-soft"
+              aria-label={`Diminuir quantidade de ${item.name}`}
+              className="grid size-11 cursor-pointer place-items-center rounded-full text-brand-fg transition-colors hover:bg-primary-soft"
             >
-              <Minus className="size-3.5" />
+              <Minus className="size-4" />
             </button>
-            <span className="w-7 text-center text-sm font-bold text-fg">{item.quantity}</span>
+            <span className="w-6 text-center text-sm font-bold text-fg tabular-nums" aria-live="polite">
+              {item.quantity}
+            </span>
             <button
               type="button"
               onClick={() => setQuantity(item.key, item.quantity + 1)}
-              aria-label="Aumentar quantidade"
-              className="grid size-8 cursor-pointer place-items-center rounded-full text-brand-fg transition-colors hover:bg-primary-soft"
+              aria-label={`Aumentar quantidade de ${item.name}`}
+              className="grid size-11 cursor-pointer place-items-center rounded-full text-brand-fg transition-colors hover:bg-primary-soft"
             >
-              <Plus className="size-3.5" />
+              <Plus className="size-4" />
             </button>
           </div>
           <p className="text-sm font-bold text-heading">{formatBRL(item.unitPriceCents * item.quantity)}</p>
@@ -118,7 +120,11 @@ export function CartDrawer({ store }: { store: PublicStoreResponse }) {
             <Button size="lg" variant="primary" className="w-full" onClick={goToCheckout} disabled={closed || belowMin}>
               Ir para o checkout
             </Button>
-            <button type="button" onClick={closeCart} className="w-full cursor-pointer py-1 text-sm font-semibold text-fg-soft hover:text-brand-fg">
+            <button
+              type="button"
+              onClick={closeCart}
+              className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center text-sm font-semibold text-fg-soft hover:text-brand-fg"
+            >
               Continuar escolhendo
             </button>
           </div>

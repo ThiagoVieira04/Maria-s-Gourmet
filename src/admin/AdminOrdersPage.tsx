@@ -81,7 +81,7 @@ export function AdminOrdersPage() {
         <button
           type="button"
           onClick={() => void ordersQuery.refetch()}
-          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-bold text-brand-fg transition-colors hover:bg-primary-soft"
+          className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-bold text-brand-fg transition-colors hover:bg-primary-soft"
         >
           {ordersQuery.isFetching ? <Spinner className="size-4" /> : <RefreshCw className="size-4" />}
           Atualizar
@@ -104,8 +104,9 @@ export function AdminOrdersPage() {
                 key={item.value}
                 type="button"
                 onClick={() => setGroup(item.value)}
+                aria-pressed={active}
                 className={cn(
-                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-bold whitespace-nowrap transition-all",
+                  "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-bold whitespace-nowrap transition-all",
                   active
                     ? "border-primary bg-primary text-cream-50 shadow-sm"
                     : "border-line bg-surface text-brand-fg hover:border-gold-500 hover:bg-accent-soft/60",
@@ -135,14 +136,14 @@ export function AdminOrdersPage() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar código, nome ou telefone"
             aria-label="Buscar pedidos"
-            className="h-11 w-full rounded-2xl border border-line bg-surface pr-9 pl-10 text-sm text-fg placeholder:text-fg-soft/55 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
+            className="h-11 w-full rounded-2xl border border-line bg-surface pr-12 pl-10 text-sm text-fg placeholder:text-fg-soft/85 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
           />
           {search ? (
             <button
               type="button"
               onClick={() => setSearch("")}
               aria-label="Limpar busca"
-              className="absolute top-1/2 right-2.5 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-soft hover:bg-primary-soft"
+              className="absolute top-1/2 right-0.5 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-soft hover:bg-primary-soft"
             >
               <X className="size-4" />
             </button>
@@ -152,6 +153,11 @@ export function AdminOrdersPage() {
 
       {/* Lista */}
       <div className="mt-5">
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {!ordersQuery.isLoading && !ordersQuery.isError
+            ? `${orders.length} ${orders.length === 1 ? "pedido encontrado" : "pedidos encontrados"}.`
+            : ""}
+        </p>
         {ordersQuery.isLoading ? (
           <div className="flex flex-col items-center gap-3 rounded-3xl border border-line bg-surface py-16 text-fg-soft">
             <Spinner className="size-6" />
@@ -197,7 +203,16 @@ export function AdminOrdersPage() {
                       className="cursor-pointer transition-colors hover:bg-accent-soft/35"
                     >
                       <td className="px-5 py-3.5 align-middle">
-                        <p className="font-display text-base font-semibold text-heading">{order.code}</p>
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            if (order.id) setSelectedId(order.id);
+                          }}
+                          className="inline-flex min-h-11 cursor-pointer items-center font-display text-base font-semibold text-heading hover:text-accent"
+                        >
+                          {order.code}
+                        </button>
                         <p className="text-xs text-fg-soft">
                           {formatDateTime(order.createdAt)} · {relativeTime(order.createdAt)}
                         </p>

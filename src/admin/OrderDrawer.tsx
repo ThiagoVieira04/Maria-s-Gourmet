@@ -210,7 +210,7 @@ function OrderBody({ orderId }: { orderId: number }) {
           <button
             type="button"
             aria-label="Fechar detalhes do pedido"
-            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-primary-soft text-brand-fg transition-colors hover:bg-primary-soft-hover"
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-primary-soft text-brand-fg transition-colors hover:bg-primary-soft-hover"
           >
             <X className="size-5" />
           </button>
@@ -225,7 +225,7 @@ function OrderBody({ orderId }: { orderId: number }) {
               <Clock className="mt-0.5 size-4.5 shrink-0" />
               O cliente avisou que pagou. Confira o PIX no app do banco antes de confirmar.
             </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-warning/80">
+            <p className="mt-1.5 text-xs leading-relaxed text-warning">
               Verifique o recebimento de <strong>{formatBRL(order.totalCents)}</strong> na conta de {pixSettings.beneficiary} (chave CPF{" "}
               {formatCpf(pixSettings.key)}) pelo app do Mercado Pago. Só depois clique em <strong>Confirmar pagamento PIX</strong>.
             </p>
@@ -243,7 +243,7 @@ function OrderBody({ orderId }: { orderId: number }) {
               <QrCode className="mt-0.5 size-4.5 shrink-0" />
               Aguardando o pagamento do PIX pelo cliente
             </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-accent-strong/90">
+            <p className="mt-1.5 text-xs leading-relaxed text-accent-strong">
               O pedido só entra na cozinha depois que você confirmar o recebimento. O cliente ainda não tocou em “Já fiz o pagamento” — se o
               valor já aparecer no app do banco, você pode confirmar manualmente.
             </p>
@@ -255,7 +255,7 @@ function OrderBody({ orderId }: { orderId: number }) {
                 <button
                   type="button"
                   onClick={() => void copyPix()}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-surface/70 px-2.5 py-1 text-xs font-bold text-accent-strong hover:bg-surface"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg bg-surface/70 px-2.5 text-xs font-bold text-accent-strong hover:bg-surface"
                 >
                   <Copy className="size-3.5" /> Copiar código PIX
                 </button>
@@ -275,7 +275,7 @@ function OrderBody({ orderId }: { orderId: number }) {
             <div className="flex gap-2">
               <a
                 href={`tel:+55${order.customerPhone}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-brand-fg transition-colors hover:bg-primary-soft"
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-brand-fg transition-colors hover:bg-primary-soft"
               >
                 <Phone className="size-3.5" /> Ligar
               </a>
@@ -283,7 +283,7 @@ function OrderBody({ orderId }: { orderId: number }) {
                 href={whatsappLink(order.customerPhone, contactMessage)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-leaf-500 px-3 text-xs font-bold text-white transition-colors hover:bg-leaf-600"
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-leaf-500 px-3 text-xs font-bold text-white transition-colors hover:bg-leaf-600"
               >
                 <MessageCircle className="size-3.5" /> WhatsApp
               </a>
@@ -332,7 +332,7 @@ function OrderBody({ orderId }: { orderId: number }) {
               onClick={() => {
                 printComanda(order, bootstrap.settings);
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary-soft px-3 py-1.5 text-xs font-bold text-brand-fg transition-colors hover:bg-primary-soft-hover"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-primary-soft px-3.5 text-xs font-bold text-brand-fg transition-colors hover:bg-primary-soft-hover"
             >
               <Printer className="size-3.5" /> Imprimir comanda
             </button>
@@ -431,7 +431,7 @@ function OrderBody({ orderId }: { orderId: number }) {
                     <p className={cn("text-xs font-bold", index === 0 ? "text-heading" : "text-fg-soft")}>
                       {STATUS_META[entry.status].label}
                     </p>
-                    <span className="text-[11px] text-fg-soft/80">{formatDateTime(entry.createdAt)}</span>
+                    <span className="text-[11px] text-fg-soft">{formatDateTime(entry.createdAt)}</span>
                   </div>
                   {entry.note ? <p className="text-xs leading-relaxed text-fg-soft">{entry.note}</p> : null}
                 </div>
@@ -538,7 +538,7 @@ function OrderBody({ orderId }: { orderId: number }) {
               type="button"
               onClick={() => setCancelOpen(true)}
               disabled={busy}
-              className="mx-auto block cursor-pointer px-3 py-1 text-xs font-bold text-danger/80 transition-colors hover:text-danger disabled:opacity-50"
+              className="mx-auto flex min-h-11 cursor-pointer items-center justify-center px-3 text-xs font-bold text-danger transition-colors hover:text-danger disabled:opacity-50"
             >
               Cancelar pedido
             </button>

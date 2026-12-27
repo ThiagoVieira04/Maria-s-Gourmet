@@ -293,7 +293,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                     type="button"
                     onClick={() => setImageUrl("")}
                     aria-label="Remover imagem"
-                    className="absolute top-1.5 right-1.5 grid size-7 cursor-pointer place-items-center rounded-full bg-wine-950/75 text-cream-50 hover:bg-wine-950"
+                    className="absolute top-1 right-1 grid size-11 cursor-pointer place-items-center rounded-full bg-wine-950/75 text-cream-50 hover:bg-wine-950"
                   >
                     <X className="size-3.5" />
                   </button>
@@ -317,8 +317,9 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                     key={tab.value}
                     type="button"
                     onClick={() => setImageTab(tab.value)}
+                    aria-pressed={imageTab === tab.value}
                     className={cn(
-                      "cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors",
+                      "inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-xs font-bold transition-colors",
                       imageTab === tab.value ? "bg-primary text-cream-50" : "bg-surface-3 text-brand-fg hover:bg-accent-soft",
                     )}
                   >
@@ -332,7 +333,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                   <input ref={fileInputRef} id="product-image-file" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => void handleFile(event.target.files?.[0])} />
                   <label
                     htmlFor="product-image-file"
-                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line-strong bg-page px-4 text-sm font-bold text-brand-fg transition-colors hover:border-gold-500 hover:bg-accent-soft/50"
+                    className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line-strong bg-page px-4 text-sm font-bold text-brand-fg transition-colors hover:border-gold-500 hover:bg-accent-soft/50"
                   >
                     {uploading ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
                     {uploading ? "Enviando..." : "Escolher arquivo"}
@@ -407,7 +408,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                     <button
                       type="button"
                       onClick={() => removeGroup(group.key)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-danger hover:bg-danger-soft"
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-danger hover:bg-danger-soft"
                     >
                       <Trash2 className="size-3.5" /> Remover grupo
                     </button>
@@ -440,20 +441,30 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                     {group.options.map((option, optionIndex) => (
                       <div key={option.key} className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface p-2.5 sm:flex-nowrap">
                         <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-                          <label className="mb-1 block text-[11px] font-semibold text-fg-soft">Opção {optionIndex + 1}</label>
-                          <Input value={option.name} onChange={(event) => updateOption(group.key, option.key, { name: event.target.value })} maxLength={50} placeholder="Ex.: Bacon" className="h-10" />
+                          <label htmlFor={`option-name-${option.key}`} className="mb-1 block text-[11px] font-semibold text-fg-soft">
+                            Opção {optionIndex + 1}
+                          </label>
+                          <Input
+                            id={`option-name-${option.key}`}
+                            value={option.name}
+                            onChange={(event) => updateOption(group.key, option.key, { name: event.target.value })}
+                            maxLength={50}
+                            placeholder="Ex.: Bacon"
+                          />
                         </div>
                         <div className="w-28 shrink-0">
-                          <label className="mb-1 block text-[11px] font-semibold text-fg-soft">Preço (R$)</label>
+                          <label htmlFor={`option-price-${option.key}`} className="mb-1 block text-[11px] font-semibold text-fg-soft">
+                            Preço (R$)
+                          </label>
                           <Input
+                            id={`option-price-${option.key}`}
                             inputMode="decimal"
                             value={option.price}
                             onChange={(event) => updateOption(group.key, option.key, { price: event.target.value.replace(/[^\d.,]/g, "") })}
                             placeholder="0,00"
-                            className="h-10"
                           />
                         </div>
-                        <label className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs font-semibold text-fg-soft">
+                        <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs font-semibold text-fg-soft">
                           <input type="checkbox" checked={option.active} onChange={(event) => updateOption(group.key, option.key, { active: event.target.checked })} className="size-4 cursor-pointer accent-[var(--color-wine-700)]" />
                           Ativo
                         </label>
@@ -462,14 +473,18 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                           onClick={() => removeOption(group.key, option.key)}
                           aria-label={`Remover opção ${optionIndex + 1}`}
                           disabled={group.options.length <= 1}
-                          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-fg-soft transition-colors hover:bg-danger-soft hover:text-danger disabled:cursor-not-allowed disabled:opacity-35"
+                          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-fg-soft transition-colors hover:bg-danger-soft hover:text-danger disabled:cursor-not-allowed disabled:opacity-35"
                         >
                           <X className="size-4" />
                         </button>
                       </div>
                     ))}
                   </div>
-                  <button type="button" onClick={() => addOption(group.key)} className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-brand-fg hover:text-accent">
+                  <button
+                    type="button"
+                    onClick={() => addOption(group.key)}
+                    className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-bold text-brand-fg hover:text-accent"
+                  >
                     <Plus className="size-3.5" /> Adicionar opção
                   </button>
                 </div>

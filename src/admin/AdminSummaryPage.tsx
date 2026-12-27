@@ -146,7 +146,7 @@ export function AdminSummaryPage() {
                   <span className="text-sm font-bold">{option.label}</span>
                   {active ? <CheckCircle2 className="size-4 text-gold-400" /> : null}
                 </span>
-                <span className={cn("mt-0.5 block text-xs", active ? "text-cream-100/75" : "text-fg-soft")}>{option.hint}</span>
+                <span className={cn("mt-0.5 block text-xs", active ? "text-cream-100" : "text-fg-soft")}>{option.hint}</span>
               </button>
             );
           })}
@@ -192,7 +192,7 @@ export function AdminSummaryPage() {
                 <span className="grid size-10 place-items-center rounded-xl bg-warning-soft text-warning">
                   <QrCode className="size-5" />
                 </span>
-                <Link to="/admin/pedidos" className="text-[11px] font-bold text-brand-fg hover:text-accent">
+                <Link to="/admin/pedidos" className="inline-flex min-h-11 items-center text-[11px] font-bold text-brand-fg hover:text-accent">
                   Ver pedidos →
                 </Link>
               </div>
@@ -200,7 +200,7 @@ export function AdminSummaryPage() {
               <p className="mt-0.5 text-sm text-fg-soft">
                 PIX aguardando conferência
                 {summary.awaitingPaymentCount > 0 ? (
-                  <span className="block text-xs text-fg-soft/80">+ {summary.awaitingPaymentCount} aguardando o cliente pagar</span>
+                  <span className="block text-xs text-fg-soft">+ {summary.awaitingPaymentCount} aguardando o cliente pagar</span>
                 ) : null}
               </p>
             </div>
@@ -222,7 +222,7 @@ export function AdminSummaryPage() {
             <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold text-heading">Pedidos recentes</h2>
-                <Link to="/admin/pedidos" className="inline-flex items-center gap-1 text-sm font-bold text-brand-fg hover:text-accent">
+                <Link to="/admin/pedidos" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-fg hover:text-accent">
                   Ver todos <ArrowRight className="size-4" />
                 </Link>
               </div>

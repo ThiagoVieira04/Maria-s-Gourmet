@@ -241,6 +241,31 @@
   }
 }
 
+/* Toasts do Sonner com as cores semânticas do tema (contraste AA) e fechamento com área de toque maior. */
+html [data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: var(--color-surface);
+  --normal-border: var(--color-line-strong);
+  --normal-text: var(--color-fg);
+  --success-bg: var(--color-success-soft);
+  --success-border: var(--color-success-line);
+  --success-text: var(--color-success);
+  --info-bg: var(--color-info-soft);
+  --info-border: var(--color-info-line);
+  --info-text: var(--color-info);
+  --warning-bg: var(--color-warning-soft);
+  --warning-border: var(--color-warning-line);
+  --warning-text: var(--color-warning);
+  --error-bg: var(--color-danger-soft);
+  --error-border: var(--color-danger-line);
+  --error-text: var(--color-danger);
+}
+
+html [data-sonner-toast] [data-close-button]::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+
 .logo-animated {
   animation: logo-breathe 4.2s ease-in-out infinite;
   transform-origin: center;
@@ -287,7 +312,19 @@
   }
 }
 
+/* Respeita quem prefere menos movimento: desliga animações, transições e rolagem suave. */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
   .logo-animated {
     animation: none;
   }

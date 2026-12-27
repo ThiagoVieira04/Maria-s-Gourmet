@@ -23,9 +23,9 @@ export function StoreFooter({ settings }: { settings: PublicStoreSettings }) {
         </div>
 
         <div>
-          <h3 className="flex items-center gap-2 font-sans text-xs font-bold tracking-[0.18em] text-gold-300 uppercase">
+          <h2 className="flex items-center gap-2 font-sans text-xs font-bold tracking-[0.18em] text-gold-300 uppercase">
             <Clock className="size-4" /> Horários
-          </h3>
+          </h2>
           <ul className="mt-4 space-y-1.5 text-sm text-cream-200/85">
             {hours.map((entry) => (
               <li key={entry.day} className="flex justify-between gap-4">
@@ -39,9 +39,9 @@ export function StoreFooter({ settings }: { settings: PublicStoreSettings }) {
         </div>
 
         <div>
-          <h3 className="flex items-center gap-2 font-sans text-xs font-bold tracking-[0.18em] text-gold-300 uppercase">
+          <h2 className="flex items-center gap-2 font-sans text-xs font-bold tracking-[0.18em] text-gold-300 uppercase">
             <MapPin className="size-4" /> Onde estamos
-          </h3>
+          </h2>
           <p className="mt-4 text-sm leading-relaxed text-cream-200/85">{settings.store.addressLine}</p>
           <p className="mt-2 text-sm leading-relaxed text-cream-200/70">
             Entregas em Piabetá e região. Consulte os bairros atendidos no checkout.
@@ -51,7 +51,7 @@ export function StoreFooter({ settings }: { settings: PublicStoreSettings }) {
               href={whatsappLink(settings.store.whatsapp, "Olá! Gostaria de tirar uma dúvida sobre o cardápio da Maria's Gourmet.")}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-leaf-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-leaf-600"
+              className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-leaf-500 px-4 text-sm font-bold text-white transition-colors hover:bg-leaf-600"
             >
               <MessageCircle className="size-4" /> Falar no WhatsApp
             </a>
@@ -61,7 +61,7 @@ export function StoreFooter({ settings }: { settings: PublicStoreSettings }) {
               href={`https://instagram.com/${instagram}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 flex items-center gap-2 text-sm text-gold-300 hover:text-gold-100"
+              className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-gold-300 hover:text-gold-100"
             >
               <Camera className="size-4" /> @{instagram}
             </a>
@@ -69,25 +69,25 @@ export function StoreFooter({ settings }: { settings: PublicStoreSettings }) {
         </div>
 
         <div>
-          <h3 className="font-sans text-xs font-bold tracking-[0.18em] text-gold-300 uppercase">Acesso rápido</h3>
-          <ul className="mt-4 space-y-2.5 text-sm text-cream-200/85">
+          <h2 className="font-sans text-xs font-bold tracking-[0.18em] text-gold-300 uppercase">Acesso rápido</h2>
+          <ul className="mt-2 text-sm text-cream-200/85">
             <li>
-              <Link to="/" className="transition-colors hover:text-gold-300">
+              <Link to="/" className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-gold-300">
                 Início
               </Link>
             </li>
             <li>
-              <Link to="/cardapio" className="transition-colors hover:text-gold-300">
+              <Link to="/cardapio" className="inline-flex min-h-11 items-center transition-colors hover:text-gold-300">
                 Cardápio completo
               </Link>
             </li>
             <li>
-              <Link to="/checkout" className="transition-colors hover:text-gold-300">
+              <Link to="/checkout" className="inline-flex min-h-11 items-center transition-colors hover:text-gold-300">
                 Minha sacola
               </Link>
             </li>
             <li>
-              <Link to="/admin" className="transition-colors hover:text-gold-300">
+              <Link to="/admin" className="inline-flex min-h-11 items-center transition-colors hover:text-gold-300">
                 Área da loja
               </Link>
             </li>

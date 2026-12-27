@@ -33,8 +33,8 @@ export function ThemeToggle({ className, showLabel = false }: { className?: stri
       aria-label={`Tema ${LABELS[preference]}. Alternar para tema ${LABELS[next]}`}
       title={`Tema ${LABELS[preference]} — alternar para ${LABELS[next]}`}
       className={cn(
-        "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full text-cream-100 transition-colors hover:bg-cream-50/10 hover:text-cream-50",
-        showLabel ? "px-3 text-xs font-semibold" : "w-10",
+        "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full text-cream-100 transition-colors hover:bg-cream-50/10 hover:text-cream-50",
+        showLabel ? "px-3 text-xs font-semibold" : "w-11",
         className,
       )}
     >

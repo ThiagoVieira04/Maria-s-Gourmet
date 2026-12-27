@@ -19,11 +19,12 @@ import { toast } from "sonner";
 import { z } from "zod";
 import type { CreateOrderPayload, PaymentMethod, PublicStoreResponse } from "../../shared/types";
 import { StoreHeader } from "../components/StoreHeader";
-import { Button, ErrorState, Field, Input, PageLoader, Textarea } from "../components/ui";
+import { Button, ErrorState, Field, Input, PageLoader, Select, SkipLink, Textarea } from "../components/ui";
 import { ApiError, createOrder } from "../lib/api";
 import { useCart } from "../lib/cart";
 import { cn, formatBRL, formatCep, formatPhone, onlyDigits, parseCurrencyToCents } from "../lib/format";
 import { useStore } from "../lib/store";
+import { usePageTitle } from "../lib/use-page-title";
 
 const CUSTOMER_STORAGE_KEY = "mg_customer_v1";
 
@@ -342,19 +343,20 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
 
   if (hasNoFulfillment) {
     return (
-      <div className="mx-auto max-w-lg px-5 py-16 text-center">
+      <main id="conteudo" tabIndex={-1} className="mx-auto max-w-lg px-5 py-16 text-center focus:outline-none">
         <h1 className="font-display text-2xl font-semibold text-heading">Pedidos temporariamente indisponíveis</h1>
         <p className="mt-2 text-sm leading-relaxed text-fg-soft">
           A loja não está aceitando entrega nem retirada neste momento. Volte em breve ou fale com a gente.
         </p>
-        <Link to="/cardapio" className="mt-5 inline-block text-sm font-bold text-brand-fg hover:text-accent">
+        <Link to="/cardapio" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-brand-fg hover:text-accent">
           Voltar ao cardápio
         </Link>
-      </div>
+      </main>
     );
   }
 
   return (
+    <main id="conteudo" tabIndex={-1} className="focus:outline-none">
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-8 sm:px-6 lg:grid-cols-[1fr_380px] lg:gap-10 lg:px-8 lg:py-10">
         <div className="min-w-0 space-y-6">
@@ -562,11 +564,10 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                   hint="A taxa é definida pela região onde você mora. Em dúvida, escolha a mais próxima."
                   required
                 >
-                  <select
+                  <Select
                     id="zoneId"
                     value={zoneId}
                     onChange={(event) => setValue("zoneId", event.target.value, { shouldValidate: true })}
-                    className="h-11 w-full cursor-pointer rounded-xl border border-line bg-surface px-3.5 pr-9 text-[15px] text-fg focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
                   >
                     <option value="">Selecione seu bairro/região</option>
                     {zones.map((zone) => (
@@ -574,7 +575,7 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                         {zone.name} — {formatBRL(zone.feeCents)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </Field>
                 {selectedZone ? (
                   <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
@@ -597,15 +598,14 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
               </p>
             ) : (
               <>
-                <div className="mt-4 grid gap-3" role="radiogroup" aria-label="Forma de pagamento">
+                <div className="mt-4 grid gap-3" role="group" aria-label="Forma de pagamento">
                   {availablePayments.map((option) => {
                     const active = paymentMethod === option.method;
                     return (
                       <button
                         key={option.method}
                         type="button"
-                        role="radio"
-                        aria-checked={active}
+                        aria-pressed={active}
                         onClick={() => {
                           setValue("paymentMethod", option.method, { shouldValidate: true });
                           if (option.method !== "card") setValue("cardType", "");
@@ -642,8 +642,15 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
 
                 {paymentMethod === "card" ? (
                   <div className="mt-4">
-                    <p className="text-sm font-semibold text-fg">Débito ou crédito?</p>
-                    <div className="mt-2 grid grid-cols-2 gap-2.5">
+                    <p id="card-type-label" className="text-sm font-semibold text-fg">
+                      Débito ou crédito?
+                    </p>
+                    <div
+                      className="mt-2 grid grid-cols-2 gap-2.5"
+                      role="group"
+                      aria-labelledby="card-type-label"
+                      aria-describedby={errors.cardType?.message ? "card-type-error" : undefined}
+                    >
                       {(
                         [
                           { value: "debit", label: "Débito" },
@@ -667,7 +674,7 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                       ))}
                     </div>
                     {errors.cardType?.message ? (
-                      <p role="alert" className="mt-1.5 text-xs font-semibold text-danger">
+                      <p id="card-type-error" role="alert" className="mt-1.5 text-xs font-semibold text-danger">
                         {errors.cardType.message}
                       </p>
                     ) : (
@@ -678,7 +685,7 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
 
                 {paymentMethod === "cash" ? (
                   <div className="mt-4">
-                    <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-fg">
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-fg">
                       <input
                         type="checkbox"
                         checked={needsChange}
@@ -738,7 +745,7 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
           <div className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-display text-xl font-semibold text-heading">Resumo do pedido</h2>
-              <Link to="/cardapio" className="text-xs font-bold text-brand-fg hover:text-accent">
+              <Link to="/cardapio" className="inline-flex min-h-11 items-center px-1 text-xs font-bold text-brand-fg hover:text-accent">
                 Editar cardápio
               </Link>
             </div>
@@ -815,7 +822,10 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
             </p>
           </div>
 
-          <Link to="/cardapio" className="mt-4 hidden items-center justify-center gap-1.5 text-sm font-bold text-brand-fg hover:text-accent lg:flex">
+          <Link
+            to="/cardapio"
+            className="mt-2 hidden min-h-11 items-center justify-center gap-1.5 text-sm font-bold text-brand-fg hover:text-accent lg:flex"
+          >
             ← Continuar escolhendo no cardápio
           </Link>
         </aside>
@@ -842,18 +852,27 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
       </div>
       <div className="h-20 lg:hidden" />
     </form>
+    </main>
   );
 }
 
 export function CheckoutPage() {
   const { data: store, isLoading, isError, refetch } = useStore();
   const { items } = useCart();
+  usePageTitle(items.length === 0 ? "Sacola vazia — Maria's Gourmet" : "Finalizar pedido — Maria's Gourmet");
 
   if (isLoading) return <PageLoader label="Preparando o checkout..." />;
   if (isError || !store) {
     return (
-      <div className="grid min-h-dvh place-items-center">
-        <ErrorState message="Não conseguimos carregar os dados da loja. Tente novamente." onRetry={() => void refetch()} />
+      <div className="min-h-dvh bg-page">
+        <SkipLink />
+        <main id="conteudo" tabIndex={-1} className="grid min-h-dvh place-items-center focus:outline-none">
+          <ErrorState
+            titleAs="h1"
+            message="Não conseguimos carregar os dados da loja. Tente novamente."
+            onRetry={() => void refetch()}
+          />
+        </main>
       </div>
     );
   }
@@ -861,9 +880,10 @@ export function CheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="min-h-dvh bg-page">
+        <SkipLink />
         <StoreHeader state={store.state} showCart={false} backTo="/cardapio" backLabel="Voltar ao cardápio" />
-        <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-5 py-20 text-center">
-          <div className="grid size-20 place-items-center rounded-full bg-primary-soft text-brand-fg">
+        <main id="conteudo" tabIndex={-1} className="mx-auto flex max-w-md flex-col items-center gap-4 px-5 py-20 text-center focus:outline-none">
+          <div className="grid size-20 place-items-center rounded-full bg-primary-soft text-brand-fg" aria-hidden>
             <ShoppingBag className="size-8" />
           </div>
           <h1 className="font-display text-2xl font-semibold text-heading">Sua sacola está vazia</h1>
@@ -877,13 +897,14 @@ export function CheckoutPage() {
           >
             <UtensilsCrossed className="size-4" /> Ir para o cardápio
           </Link>
-        </div>
+        </main>
       </div>
     );
   }
 
   return (
     <div className="min-h-dvh bg-page">
+      <SkipLink />
       <StoreHeader state={store.state} showCart={false} backTo="/cardapio" backLabel="Voltar ao cardápio" />
       <CheckoutForm store={store} />
     </div>

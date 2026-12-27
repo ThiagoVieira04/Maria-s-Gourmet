@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import type { AdminUser } from "../../shared/types";
 import { Logo } from "../components/Logo";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { ErrorState, PageLoader } from "../components/ui";
+import { ErrorState, PageLoader, SkipLink } from "../components/ui";
 import { getAdminBootstrap, getMe, logoutAdmin } from "../lib/api";
 import { cn } from "../lib/format";
 import { ADMIN_KEYS, AdminContext } from "./admin-context";
@@ -85,12 +85,16 @@ export function AdminGate() {
 
   if (bootstrapQuery.isError || !bootstrapQuery.data) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-page">
-        <ErrorState
-          title="Não conseguimos abrir o painel"
-          message="Ocorreu um erro ao carregar os dados da loja. Tente novamente."
-          onRetry={() => void bootstrapQuery.refetch()}
-        />
+      <div className="min-h-dvh bg-page">
+        <SkipLink />
+        <main id="conteudo" tabIndex={-1} className="grid min-h-dvh place-items-center focus:outline-none">
+          <ErrorState
+            titleAs="h1"
+            title="Não conseguimos abrir o painel"
+            message="Ocorreu um erro ao carregar os dados da loja. Tente novamente."
+            onRetry={() => void bootstrapQuery.refetch()}
+          />
+        </main>
       </div>
     );
   }
@@ -99,6 +103,7 @@ export function AdminGate() {
 
   return (
     <AdminContext.Provider value={{ admin, bootstrap, refreshBootstrap: () => bootstrapQuery.refetch() }}>
+      <SkipLink />
       <div className="min-h-dvh bg-page lg:pl-64">
         {/* Sidebar desktop */}
         <aside className="pattern-wine fixed inset-y-0 left-0 z-40 hidden w-64 flex-col text-cream-100 lg:flex">
@@ -120,7 +125,7 @@ export function AdminGate() {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors",
+                    "flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors",
                     isActive ? "bg-gold-500 text-wine-900 shadow-sm" : "text-cream-100/80 hover:bg-cream-50/10 hover:text-cream-50",
                   )
                 }
@@ -133,21 +138,21 @@ export function AdminGate() {
 
           <div className="border-t border-cream-50/10 px-4 py-4">
             <p className="truncate text-sm font-bold text-cream-50">{admin.name}</p>
-            <p className="truncate text-xs text-cream-100/60">{admin.email}</p>
+            <p className="truncate text-xs text-cream-100/85">{admin.email}</p>
             <div className="mt-3 grid gap-2">
-              <ThemeToggle showLabel className="h-9 justify-start rounded-xl px-2 hover:bg-cream-50/10" />
+              <ThemeToggle showLabel className="h-11 justify-start rounded-xl px-2 hover:bg-cream-50/10" />
               <Link
                 to="/"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-xs font-semibold text-gold-300 transition-colors hover:bg-cream-50/10"
+                className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-xs font-semibold text-gold-300 transition-colors hover:bg-cream-50/10"
               >
                 <ExternalLink className="size-3.5" /> Ver loja como cliente
               </Link>
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-semibold text-cream-100/75 transition-colors hover:bg-cream-50/10 hover:text-cream-50"
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-left text-xs font-semibold text-cream-100/90 transition-colors hover:bg-cream-50/10 hover:text-cream-50"
               >
                 <LogOut className="size-3.5" /> Sair do painel
               </button>
@@ -172,14 +177,15 @@ export function AdminGate() {
                 onClick={() => setMobileNavOpen((open) => !open)}
                 aria-label={mobileNavOpen ? "Fechar menu do painel" : "Abrir menu do painel"}
                 aria-expanded={mobileNavOpen}
-                className="grid size-10 cursor-pointer place-items-center rounded-full bg-cream-50/10 text-cream-50"
+                aria-controls="menu-painel-mobile"
+                className="grid size-11 cursor-pointer place-items-center rounded-full bg-cream-50/10 text-cream-50"
               >
                 {mobileNavOpen ? <X className="size-5" /> : <MenuIcon className="size-5" />}
               </button>
             </div>
           </div>
           {mobileNavOpen ? (
-            <div className="border-t border-cream-50/10 px-4 py-3">
+            <div id="menu-painel-mobile" className="border-t border-cream-50/10 px-4 py-3">
               <nav className="grid grid-cols-2 gap-2" aria-label="Navegação do painel">
                 {NAV_ITEMS.map((item) => (
                   <NavLink
@@ -189,7 +195,7 @@ export function AdminGate() {
                     onClick={() => setMobileNavOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold",
+                        "flex min-h-11 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold",
                         isActive ? "bg-gold-500 text-wine-900" : "bg-cream-50/8 text-cream-100",
                       )
                     }
@@ -199,13 +205,18 @@ export function AdminGate() {
                 ))}
               </nav>
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-cream-50/10 pt-3">
-                <Link to="/" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs font-semibold text-gold-300">
+                <Link
+                  to="/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-gold-300"
+                >
                   <ExternalLink className="size-3.5" /> Ver loja
                 </Link>
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-cream-100/80"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold text-cream-100/80"
                 >
                   <LogOut className="size-3.5" /> Sair
                 </button>
@@ -226,7 +237,7 @@ export function AdminGate() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  "flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors",
+                  "flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors",
                   isActive ? "border-primary bg-primary text-cream-50" : "border-line bg-surface text-brand-fg",
                 )
               }
@@ -237,7 +248,7 @@ export function AdminGate() {
         </nav>
 
         {/* Conteúdo */}
-        <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+        <main id="conteudo" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-5 focus:outline-none sm:px-6 sm:py-7 lg:px-8">
           {bootstrap.settings.demoData ? (
             <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-gold-400/50 bg-accent-soft/70 px-4 py-3 text-xs leading-relaxed text-accent-strong sm:text-[13px]">
               <Info className="mt-0.5 size-4 shrink-0" />

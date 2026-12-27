@@ -27,12 +27,12 @@ export function StoreHeader({
             <Link
               to={backTo}
               aria-label={backLabel}
-              className="grid size-9 shrink-0 place-items-center rounded-full text-cream-100 transition-colors hover:bg-cream-50/10"
+              className="grid size-11 shrink-0 place-items-center rounded-full text-cream-100 transition-colors hover:bg-cream-50/10"
             >
               <ArrowLeft className="size-5" />
             </Link>
           ) : null}
-          <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="Maria's Gourmet — início">
+          <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-2xl">
             <Logo className="size-12 rounded-2xl sm:size-14" priority animated />
             <span className="min-w-0">
               <span className="block truncate font-display text-lg leading-tight font-semibold text-cream-50 sm:text-xl">
@@ -60,7 +60,7 @@ export function StoreHeader({
             <button
               type="button"
               onClick={openCart}
-              className="relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-gold-500 px-4 text-sm font-bold text-wine-900 transition-colors hover:bg-gold-400"
+              className="relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-gold-500 px-4 text-sm font-bold text-wine-900 transition-colors hover:bg-gold-400"
               aria-label={`Abrir sacola com ${totalItems} ${totalItems === 1 ? "item" : "itens"}`}
             >
               <ShoppingBag className="size-4" />

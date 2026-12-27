@@ -129,8 +129,9 @@ export function AdminMenuPage() {
             key={item.value}
             type="button"
             onClick={() => setTab(item.value)}
+            aria-pressed={tab === item.value}
             className={cn(
-              "cursor-pointer rounded-xl px-4 py-2 text-sm font-bold transition-colors",
+              "inline-flex min-h-11 cursor-pointer items-center rounded-xl px-4 py-2 text-sm font-bold transition-colors",
               tab === item.value ? "bg-primary text-cream-50 shadow-sm" : "text-brand-fg hover:bg-primary-soft",
             )}
           >
@@ -150,14 +151,14 @@ export function AdminMenuPage() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Buscar produto por nome ou descrição"
                 aria-label="Buscar produto"
-                className="h-11 w-full rounded-2xl border border-line bg-surface pr-9 pl-10 text-sm text-fg placeholder:text-fg-soft/55 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
+                className="h-11 w-full rounded-2xl border border-line bg-surface pr-12 pl-10 text-sm text-fg placeholder:text-fg-soft/85 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
               />
               {search ? (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
                   aria-label="Limpar busca"
-                  className="absolute top-1/2 right-2.5 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-soft hover:bg-primary-soft"
+                  className="absolute top-1/2 right-0.5 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-soft hover:bg-primary-soft"
                 >
                   <X className="size-4" />
                 </button>
@@ -279,7 +280,7 @@ export function AdminMenuPage() {
                               disabled={toggling}
                               onClick={() => toggleMutation.mutate({ product, patch: { available: !product.available } })}
                               className={cn(
-                                "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-60",
+                                "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-60",
                                 product.available ? "bg-success-soft text-success hover:bg-success-soft/70" : "bg-danger-soft text-danger hover:bg-danger-soft/70",
                               )}
                             >
@@ -290,7 +291,7 @@ export function AdminMenuPage() {
                               type="button"
                               disabled={toggling}
                               onClick={() => toggleMutation.mutate({ product, patch: { active: !product.active } })}
-                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1.5 text-xs font-bold text-brand-fg transition-colors hover:bg-surface-3 disabled:cursor-wait disabled:opacity-60"
+                              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-surface-3 px-3.5 text-xs font-bold text-brand-fg transition-colors hover:bg-surface-3 disabled:cursor-wait disabled:opacity-60"
                             >
                               {product.active ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
                               {product.active ? "Exibido" : "Oculto"}
@@ -300,7 +301,7 @@ export function AdminMenuPage() {
                               disabled={toggling}
                               onClick={() => toggleMutation.mutate({ product, patch: { featured: !product.featured } })}
                               className={cn(
-                                "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-60",
+                                "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-60",
                                 product.featured ? "bg-accent-soft text-accent-strong hover:bg-accent-soft/70" : "bg-surface-3 text-brand-fg hover:bg-surface-3",
                               )}
                             >
@@ -310,7 +311,7 @@ export function AdminMenuPage() {
                               <button
                                 type="button"
                                 onClick={() => setProductModal({ open: true, product })}
-                                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-brand-fg transition-colors hover:bg-primary hover:text-cream-50"
+                                className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-xs font-bold text-brand-fg transition-colors hover:bg-primary hover:text-cream-50"
                               >
                                 <Pencil className="size-3.5" /> Editar
                               </button>
@@ -318,7 +319,7 @@ export function AdminMenuPage() {
                                 type="button"
                                 onClick={() => setDeleteTarget({ kind: "product", id: product.id, name: product.name })}
                                 aria-label={`Excluir ${product.name}`}
-                                className="grid size-9 cursor-pointer place-items-center rounded-xl border border-danger-line bg-surface text-danger transition-colors hover:bg-red-600 hover:text-white"
+                                className="grid size-11 cursor-pointer place-items-center rounded-xl border border-danger-line bg-surface text-danger transition-colors hover:bg-red-600 hover:text-white"
                               >
                                 <Trash2 className="size-3.5" />
                               </button>
@@ -364,7 +365,7 @@ export function AdminMenuPage() {
                       <button
                         type="button"
                         onClick={() => setCategoryModal({ open: true, category })}
-                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-brand-fg transition-colors hover:bg-primary hover:text-cream-50"
+                        className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-xs font-bold text-brand-fg transition-colors hover:bg-primary hover:text-cream-50"
                       >
                         <Pencil className="size-3.5" /> Editar
                       </button>
@@ -373,7 +374,7 @@ export function AdminMenuPage() {
                         disabled={count > 0}
                         title={count > 0 ? "Mova ou exclua os produtos antes de remover a categoria." : "Excluir categoria"}
                         onClick={() => setDeleteTarget({ kind: "category", id: category.id, name: category.name })}
-                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-danger-line bg-surface px-3 text-xs font-bold text-danger transition-colors hover:bg-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface disabled:hover:text-danger"
+                        className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-danger-line bg-surface px-3.5 text-xs font-bold text-danger transition-colors hover:bg-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface disabled:hover:text-danger"
                       >
                         <Trash2 className="size-3.5" /> Excluir
                       </button>

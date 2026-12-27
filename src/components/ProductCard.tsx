@@ -3,13 +3,21 @@ import type { ProductDto } from "../../shared/types";
 import { cn, formatBRL } from "../lib/format";
 import { Button } from "./ui";
 
-export function ProductVisual({ product, className }: { product: Pick<ProductDto, "imageUrl" | "name">; className?: string }) {
+export function ProductVisual({
+  product,
+  className,
+  decorative = false,
+}: {
+  product: Pick<ProductDto, "imageUrl" | "name">;
+  className?: string;
+  decorative?: boolean;
+}) {
   return (
     <div className={cn("relative overflow-hidden bg-surface-3", className)}>
       {product.imageUrl ? (
         <img
           src={product.imageUrl}
-          alt={product.name}
+          alt={decorative ? "" : product.name}
           loading="lazy"
           decoding="async"
           className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
@@ -40,9 +48,9 @@ export function ProductCard({ product, onSelect }: { product: ProductDto; onSele
         type="button"
         onClick={() => onSelect(product)}
         className="relative size-26 shrink-0 cursor-pointer overflow-hidden rounded-2xl sm:size-32"
-        aria-label={`Ver detalhes de ${product.name}`}
       >
-        <ProductVisual product={product} className="size-full" />
+        <ProductVisual product={product} className="size-full" decorative />
+        <span className="sr-only">Ver detalhes de {product.name}</span>
         {hasPromo ? (
           <span className="absolute top-2 left-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-cream-50">
             Promoção
@@ -56,7 +64,7 @@ export function ProductCard({ product, onSelect }: { product: ProductDto; onSele
       </button>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <button type="button" onClick={() => onSelect(product)} className="cursor-pointer text-left">
+        <button type="button" onClick={() => onSelect(product)} className="inline-flex min-h-11 cursor-pointer items-center text-left">
           <h3 className="line-clamp-2 font-display text-[17px] leading-snug font-semibold text-heading sm:text-lg">
             {product.name}
           </h3>
@@ -110,8 +118,9 @@ export function FeaturedCard({ product, onSelect }: { product: ProductDto; onSel
   const basePrice = product.promoPriceCents ?? product.priceCents;
   return (
     <article className="group flex flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-1 hover:border-gold-400/60 hover:shadow-[var(--shadow-soft)]">
-      <button type="button" onClick={() => onSelect(product)} className="relative aspect-[4/3] cursor-pointer overflow-hidden" aria-label={`Ver ${product.name}`}>
-        <ProductVisual product={product} className="size-full" />
+      <button type="button" onClick={() => onSelect(product)} className="relative aspect-[4/3] cursor-pointer overflow-hidden">
+        <ProductVisual product={product} className="size-full" decorative />
+        <span className="sr-only">Ver detalhes de {product.name}</span>
         <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2.5 py-1 text-[11px] font-extrabold text-wine-900 shadow-sm">
           <Flame className="size-3.5" /> Destaque
         </span>
@@ -131,7 +140,13 @@ export function FeaturedCard({ product, onSelect }: { product: ProductDto; onSel
         ) : null}
         <div className="mt-4 flex items-center justify-between gap-3 pt-1">
           <p className="text-xl font-extrabold tracking-tight text-heading">{formatBRL(basePrice)}</p>
-          <Button size="sm" variant="primary" className="rounded-full" onClick={() => onSelect(product)}>
+          <Button
+            size="sm"
+            variant="primary"
+            className="rounded-full"
+            onClick={() => onSelect(product)}
+            aria-label={`Pedir ${product.name}`}
+          >
             <Plus className="size-4" /> Pedir
           </Button>
         </div>

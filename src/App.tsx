@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AdminGate } from "./admin/AdminGate";
 import { PageLoader } from "./components/ui";
@@ -16,14 +16,42 @@ const AdminMenuPage = lazy(() => import("./admin/AdminMenuPage").then((module) =
 const AdminDeliveryPage = lazy(() => import("./admin/AdminDeliveryPage").then((module) => ({ default: module.AdminDeliveryPage })));
 const AdminSettingsPage = lazy(() => import("./admin/AdminSettingsPage").then((module) => ({ default: module.AdminSettingsPage })));
 
-/** Rola para o topo ao trocar de rota (mantém a rolagem quando há âncora, ex.: /cardapio#quentinhas). */
-function ScrollToTop() {
+/**
+ * Efeitos de navegação: rola para o topo ao trocar de rota (mantém a rolagem quando há âncora,
+ * ex.: /cardapio#quentinhas) e leva o foco para o conteúdo principal, como esperado por quem
+ * navega com teclado ou leitor de tela. No carregamento inicial o foco não é roubado.
+ */
+function RouteEffects() {
   const { pathname, hash } = useLocation();
+  const initialPath = useRef(pathname);
 
   useEffect(() => {
     if (hash) return;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [pathname, hash]);
+
+  useEffect(() => {
+    if (initialPath.current === pathname) return;
+    let cancelled = false;
+    let attempts = 0;
+
+    const focusMain = () => {
+      if (cancelled) return;
+      const main = document.getElementById("conteudo");
+      if (main) {
+        main.focus({ preventScroll: true });
+        return;
+      }
+      // Páginas sob demanda (lazy) podem ainda estar carregando: tenta de novo por até ~1s.
+      if (attempts++ < 20) window.setTimeout(focusMain, 50);
+    };
+
+    const timer = window.setTimeout(focusMain, 30);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [pathname]);
 
   return null;
 }
@@ -31,7 +59,7 @@ function ScrollToTop() {
 export default function App() {
   return (
     <>
-      <ScrollToTop />
+      <RouteEffects />
       <Suspense
         fallback={
           <div className="min-h-dvh bg-page">

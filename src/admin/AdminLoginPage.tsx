@@ -8,8 +8,9 @@ import { toast } from "sonner";
 import { z } from "zod";
 import type { AdminUser } from "../../shared/types";
 import { Logo } from "../components/Logo";
-import { Button, Field, Input } from "../components/ui";
+import { Button, Field, Input, SkipLink } from "../components/ui";
 import { ApiError, getMe, loginAdmin } from "../lib/api";
+import { usePageTitle } from "../lib/use-page-title";
 import { ADMIN_KEYS } from "./admin-context";
 
 const loginSchema = z.object({
@@ -20,6 +21,7 @@ const loginSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>;
 
 export function AdminLoginPage() {
+  usePageTitle("Entrar no painel — Maria's Gourmet");
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -63,6 +65,7 @@ export function AdminLoginPage() {
 
   return (
     <div className="grid min-h-dvh bg-page lg:grid-cols-[1.05fr_1fr]">
+      <SkipLink />
       {/* Painel institucional */}
       <aside className="pattern-wine relative hidden flex-col justify-between overflow-hidden p-10 text-cream-50 lg:flex xl:p-14">
         <div className="pattern-dots pointer-events-none absolute inset-0 opacity-30" aria-hidden />
@@ -78,10 +81,10 @@ export function AdminLoginPage() {
 
         <div className="relative max-w-lg">
           <p className="text-xs font-bold tracking-[0.22em] text-gold-300 uppercase">Painel da loja</p>
-          <h1 className="mt-3 text-balance font-display text-4xl leading-[1.1] font-semibold xl:text-5xl">
+          <p className="mt-3 text-balance font-display text-4xl leading-[1.1] font-semibold xl:text-5xl">
             Tudo o que acontece na sua cozinha, em um só lugar.
-          </h1>
-          <p className="mt-5 text-base leading-relaxed text-cream-100/80">
+          </p>
+          <p className="mt-5 text-base leading-relaxed text-cream-100">
             Acompanhe pedidos em tempo real, confirme pagamentos PIX, ajuste o cardápio, os bairros atendidos e os horários da loja.
           </p>
           <ul className="mt-8 space-y-3.5 text-sm text-cream-100/85">
@@ -98,12 +101,12 @@ export function AdminLoginPage() {
           </ul>
         </div>
 
-        <p className="relative text-xs text-cream-100/50">Acesso restrito à equipe da loja.</p>
+        <p className="relative text-xs text-cream-100/85">Acesso restrito à equipe da loja.</p>
       </aside>
 
       {/* Formulário */}
-      <main className="flex flex-col px-5 py-6 sm:px-10 lg:justify-center lg:px-14 xl:px-20">
-        <div className="mb-8 flex items-center justify-between lg:hidden">
+      <main id="conteudo" tabIndex={-1} className="flex flex-col px-5 py-6 focus:outline-none sm:px-10 lg:justify-center lg:px-14 xl:px-20">
+        <div className="mb-4 flex items-center justify-between lg:hidden">
           <Link to="/" className="flex items-center gap-2.5">
             <Logo className="size-11 rounded-xl" priority />
             <span>
@@ -111,25 +114,20 @@ export function AdminLoginPage() {
               <span className="text-[10px] font-bold tracking-[0.18em] text-accent uppercase">Painel da loja</span>
             </span>
           </Link>
-          <Link to="/" className="text-xs font-bold text-brand-fg">
+          <Link to="/" className="inline-flex min-h-11 items-center px-2 text-xs font-bold text-brand-fg">
             Ver loja
           </Link>
         </div>
 
         <div className="mx-auto w-full max-w-md lg:mx-0">
-          <div className="hidden lg:block">
-            <span className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3.5 py-1.5 text-xs font-bold text-brand-fg">
-              <LockKeyhole className="size-3.5" /> Área restrita
-            </span>
-            <h2 className="mt-4 font-display text-3xl font-semibold text-heading sm:text-4xl">Entrar no painel</h2>
-            <p className="mt-2 text-sm leading-relaxed text-fg-soft">
-              Use o e-mail e a senha de administrador da loja para gerenciar pedidos e o cardápio.
-            </p>
-          </div>
-          <div className="lg:hidden">
-            <h2 className="font-display text-2xl font-semibold text-heading">Entrar no painel</h2>
-            <p className="mt-1 text-sm text-fg-soft">Acesso restrito à equipe da loja.</p>
-          </div>
+          <span className="hidden items-center gap-2 rounded-full bg-primary-soft px-3.5 py-1.5 text-xs font-bold text-brand-fg lg:inline-flex">
+            <LockKeyhole className="size-3.5" /> Área restrita
+          </span>
+          <h1 className="font-display text-2xl font-semibold text-heading lg:mt-4 lg:text-3xl sm:text-4xl">Entrar no painel</h1>
+          <p className="mt-1 text-sm text-fg-soft lg:hidden">Acesso restrito à equipe da loja.</p>
+          <p className="mt-2 hidden text-sm leading-relaxed text-fg-soft lg:block">
+            Use o e-mail e a senha de administrador da loja para gerenciar pedidos e o cardápio.
+          </p>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 space-y-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-7">
             <Field label="E-mail" htmlFor="admin-email" error={errors.email?.message} required>
@@ -151,14 +149,15 @@ export function AdminLoginPage() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="Sua senha"
-                  className="pr-12"
+                  className="pr-13"
                   {...register("password")}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
                   aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                  className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-fg-soft transition-colors hover:bg-primary-soft hover:text-brand-fg"
+                  aria-pressed={showPassword}
+                  className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-fg-soft transition-colors hover:bg-primary-soft hover:text-brand-fg"
                 >
                   {showPassword ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
                 </button>
@@ -180,7 +179,7 @@ export function AdminLoginPage() {
             </p>
           </form>
 
-          <Link to="/" className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-brand-fg hover:text-accent">
+          <Link to="/" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-fg hover:text-accent">
             <ArrowLeft className="size-4" /> Voltar para a loja
           </Link>
         </div>

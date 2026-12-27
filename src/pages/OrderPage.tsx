@@ -20,7 +20,7 @@ import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import type { OrderDto, OrderStatus } from "../../shared/types";
 import { StoreHeader } from "../components/StoreHeader";
-import { Button, ErrorState, PageLoader, Spinner } from "../components/ui";
+import { Button, ErrorState, PageLoader, SkipLink, Spinner } from "../components/ui";
 import { ApiError, getOrder, markPixPaid } from "../lib/api";
 import {
   cn,
@@ -33,6 +33,7 @@ import {
   whatsappLink,
 } from "../lib/format";
 import { useStore } from "../lib/store";
+import { usePageTitle } from "../lib/use-page-title";
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -101,12 +102,12 @@ function StatusTimeline({ order, steps, currentIndex }: { order: OrderDto; steps
         const current = !cancelled && index === currentIndex;
         const Icon = step.icon;
         return (
-          <li key={step.status} className="flex gap-3.5">
-            <div className="flex flex-col items-center">
+          <li key={step.status} className="flex gap-3.5" aria-current={current ? "step" : undefined}>
+            <div className="flex flex-col items-center" aria-hidden>
               <span
                 className={cn(
                   "grid size-9 shrink-0 place-items-center rounded-full border-2 transition-colors",
-                  done ? "border-primary bg-primary text-gold-300" : "border-line bg-surface text-brand-fg/35",
+                  done ? "border-primary bg-primary text-gold-300" : "border-line bg-surface text-fg-soft",
                   current && "ring-4 ring-gold-400/30",
                 )}
               >
@@ -117,7 +118,7 @@ function StatusTimeline({ order, steps, currentIndex }: { order: OrderDto; steps
               ) : null}
             </div>
             <div className={cn("pb-5", index === steps.length - 1 && "pb-0")}>
-              <p className={cn("text-sm font-bold", done ? "text-heading" : "text-fg-soft/60")}>
+              <p className={cn("text-sm font-bold", done ? "text-heading" : "text-fg-soft")}>
                 {step.label}
                 {current ? <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent-strong">agora</span> : null}
               </p>
@@ -198,7 +199,9 @@ function PixPanel({ order, onNotify, notifying }: { order: OrderDto; onNotify: (
             </Button>
           </div>
           <details className="mt-2">
-            <summary className="cursor-pointer text-xs font-semibold text-fg-soft hover:text-brand-fg">Ver código copia-e-cola completo</summary>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-fg-soft hover:text-brand-fg">
+              Ver código copia-e-cola completo
+            </summary>
             <code className="mt-2 block max-h-28 overflow-y-auto rounded-xl bg-wine-950/95 p-3 text-[11px] leading-relaxed break-all text-cream-100">
               {order.pix.payload}
             </code>
@@ -324,26 +327,32 @@ export function OrderPage() {
     },
   });
 
+  usePageTitle(orderQuery.data ? `Pedido ${orderQuery.data.code} — Maria's Gourmet` : "Acompanhar pedido — Maria's Gourmet");
+
   if (orderQuery.isLoading) return <PageLoader label="Carregando seu pedido..." />;
   if (orderQuery.isError || !orderQuery.data) {
     const notFound = orderQuery.error instanceof ApiError && orderQuery.error.status === 404;
     return (
       <div className="min-h-dvh bg-page">
+        <SkipLink />
         <StoreHeader state={store?.state} showCart={false} backTo="/" backLabel="Início" />
-        <ErrorState
-          title={notFound ? "Pedido não encontrado" : "Não conseguimos carregar o pedido"}
-          message={
-            notFound
-              ? "Confira se o link está completo. Se precisar de ajuda, fale com a loja informando o código do pedido."
-              : "Pode ser uma oscilação na conexão. Tente atualizar a página em instantes."
-          }
-          onRetry={notFound ? undefined : () => void orderQuery.refetch()}
-        />
-        <div className="flex justify-center pb-10">
-          <Link to="/cardapio" className="text-sm font-bold text-brand-fg hover:text-accent">
-            Ir para o cardápio
-          </Link>
-        </div>
+        <main id="conteudo" tabIndex={-1} className="focus:outline-none">
+          <ErrorState
+            titleAs="h1"
+            title={notFound ? "Pedido não encontrado" : "Não conseguimos carregar o pedido"}
+            message={
+              notFound
+                ? "Confira se o link está completo. Se precisar de ajuda, fale com a loja informando o código do pedido."
+                : "Pode ser uma oscilação na conexão. Tente atualizar a página em instantes."
+            }
+            onRetry={notFound ? undefined : () => void orderQuery.refetch()}
+          />
+          <div className="flex justify-center pb-10">
+            <Link to="/cardapio" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-fg hover:text-accent">
+              Ir para o cardápio
+            </Link>
+          </div>
+        </main>
       </div>
     );
   }
@@ -365,9 +374,10 @@ export function OrderPage() {
 
   return (
     <div className="min-h-dvh bg-page">
+      <SkipLink />
       <StoreHeader state={store?.state} showCart={false} backTo="/" backLabel="Início" />
 
-      <main className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6 sm:py-9">
+      <main id="conteudo" tabIndex={-1} className="mx-auto max-w-3xl space-y-5 px-4 py-6 focus:outline-none sm:px-6 sm:py-9">
         {/* Cabeçalho do pedido */}
         <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -534,7 +544,7 @@ export function OrderPage() {
                     <p className={cn("text-sm font-bold", index === 0 ? "text-heading" : "text-fg-soft")}>
                       {STATUS_META[entry.status].label}
                     </p>
-                    <span className="text-xs text-fg-soft/80">
+                    <span className="text-xs text-fg-soft">
                       {formatDateTime(entry.createdAt)}
                     </span>
                   </div>
@@ -543,7 +553,7 @@ export function OrderPage() {
               </li>
             ))}
           </ol>
-          <p className="mt-4 text-[11px] text-fg-soft/80">Última atualização às {formatTime(order.updatedAt)}.</p>
+          <p className="mt-4 text-[11px] text-fg-soft">Última atualização às {formatTime(order.updatedAt)}.</p>
         </section>
 
         {/* Ajuda */}
@@ -570,7 +580,7 @@ export function OrderPage() {
         </section>
 
         <div className="flex flex-col items-center gap-2 pt-2 pb-6 text-center">
-          <Link to="/cardapio" className="text-sm font-bold text-brand-fg hover:text-accent">
+          <Link to="/cardapio" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-fg hover:text-accent">
             Pedir mais alguma coisa
           </Link>
           <p className="text-xs text-fg-soft">{storeName} • Piabetá, Magé/RJ</p>

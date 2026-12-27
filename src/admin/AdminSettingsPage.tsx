@@ -324,7 +324,7 @@ function HoursForm({ settings, state }: { settings: StoreSettings; state: StoreS
                 )}
               >
                 <p className={cn("text-sm font-bold", closed ? "text-fg-soft" : "text-heading")}>{day?.label}</p>
-                <label className="flex cursor-pointer items-center justify-end gap-2 text-xs font-semibold text-fg-soft sm:justify-self-start">
+                <label className="flex min-h-11 cursor-pointer items-center justify-end gap-2 text-xs font-semibold text-fg-soft sm:justify-self-start">
                   <input
                     type="checkbox"
                     checked={closed}
@@ -343,7 +343,7 @@ function HoursForm({ settings, state }: { settings: StoreSettings; state: StoreS
                     value={entry.open}
                     disabled={closed}
                     onChange={(event) => updateDay(entry.day, { open: event.target.value })}
-                    className="h-10 w-full sm:w-32"
+                    className="w-full sm:w-32"
                   />
                   <span className="text-xs font-semibold text-fg-soft">às</span>
                   <label className="sr-only" htmlFor={`hours-close-${entry.day}`}>
@@ -355,7 +355,7 @@ function HoursForm({ settings, state }: { settings: StoreSettings; state: StoreS
                     value={entry.close}
                     disabled={closed}
                     onChange={(event) => updateDay(entry.day, { close: event.target.value })}
-                    className="h-10 w-full sm:w-32"
+                    className="w-full sm:w-32"
                   />
                 </div>
               </div>
@@ -657,7 +657,7 @@ function PasswordForm() {
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-fg-soft">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg-soft">
           <input
             type="checkbox"
             checked={showPasswords}
@@ -706,7 +706,7 @@ export function AdminSettingsPage() {
           <a
             key={link.href}
             href={link.href}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-bold whitespace-nowrap text-brand-fg transition-colors hover:border-gold-500 hover:bg-accent-soft/60"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-bold whitespace-nowrap text-brand-fg transition-colors hover:border-gold-500 hover:bg-accent-soft/60"
           >
             <link.icon className="size-3.5" /> {link.label}
           </a>

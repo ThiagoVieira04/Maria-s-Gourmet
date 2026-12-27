@@ -7,10 +7,11 @@ import { StoreFooter } from "../components/Footer";
 import { ProductCard } from "../components/ProductCard";
 import { ProductModal } from "../components/ProductModal";
 import { StoreHeader } from "../components/StoreHeader";
-import { Button, ErrorState, PageLoader } from "../components/ui";
+import { Button, ErrorState, PageLoader, SkipLink } from "../components/ui";
 import { useCart } from "../lib/cart";
 import { cn, formatBRL } from "../lib/format";
 import { useStore } from "../lib/store";
+import { usePageTitle } from "../lib/use-page-title";
 
 function normalize(value: string): string {
   return value
@@ -21,6 +22,7 @@ function normalize(value: string): string {
 }
 
 export function MenuPage() {
+  usePageTitle("Cardápio — Maria's Gourmet");
   const { data: store, isLoading, isError, refetch } = useStore();
   const { totalItems, subtotalCents, openCart } = useCart();
   const [selectedProduct, setSelectedProduct] = useState<ProductDto | null>(null);
@@ -39,8 +41,15 @@ export function MenuPage() {
   if (isLoading) return <PageLoader label="Abrindo o cardápio..." />;
   if (isError || !store) {
     return (
-      <div className="grid min-h-dvh place-items-center">
-        <ErrorState message="Não conseguimos carregar o cardápio agora. Tente novamente em instantes." onRetry={() => void refetch()} />
+      <div className="min-h-dvh bg-page">
+        <SkipLink />
+        <main id="conteudo" tabIndex={-1} className="grid min-h-dvh place-items-center focus:outline-none">
+          <ErrorState
+            titleAs="h1"
+            message="Não conseguimos carregar o cardápio agora. Tente novamente em instantes."
+            onRetry={() => void refetch()}
+          />
+        </main>
       </div>
     );
   }
@@ -53,13 +62,16 @@ export function MenuPage() {
   function scrollToCategory(slug: string) {
     setActiveCategory(slug);
     const element = document.getElementById(`categoria-${slug}`);
-    element?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    element?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   }
 
   return (
     <div className={cn("min-h-dvh bg-page", totalItems > 0 && "pb-24 lg:pb-0")}>
+      <SkipLink />
       <StoreHeader state={state} />
 
+      <main id="conteudo" tabIndex={-1} className="focus:outline-none">
       {/* Cabeçalho do cardápio */}
       <section className="pattern-wine relative overflow-hidden text-cream-50">
         <div className="pattern-dots pointer-events-none absolute inset-0 opacity-30" aria-hidden />
@@ -68,7 +80,7 @@ export function MenuPage() {
           <h1 className="mt-2 text-balance font-display text-3xl font-semibold sm:text-4xl lg:text-[2.6rem]">
             O que vai deixar o seu dia mais gostoso hoje?
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cream-100/80 sm:text-base">
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cream-100 sm:text-base">
             Quentinhas caseiras de tamanho único por <strong className="text-gold-300">R$ 12,00</strong>, sempre com salada à parte
             grátis. Escolha os seus favoritos e monte a sacola.
           </p>
@@ -114,14 +126,14 @@ export function MenuPage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar no cardápio: acebolada, frango, suco..."
               aria-label="Buscar no cardápio"
-              className="h-11 w-full rounded-2xl border border-line bg-surface pr-11 pl-11 text-[15px] text-fg placeholder:text-fg-soft/55 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
+              className="h-11 w-full rounded-2xl border border-line bg-surface pr-12 pl-11 text-[15px] text-fg placeholder:text-fg-soft/85 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
             />
             {search ? (
               <button
                 type="button"
                 onClick={() => setSearch("")}
                 aria-label="Limpar busca"
-                className="absolute top-1/2 right-3 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-soft hover:bg-primary-soft"
+                className="absolute top-1/2 right-0.5 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-soft hover:bg-primary-soft"
               >
                 <X className="size-4" />
               </button>
@@ -136,7 +148,7 @@ export function MenuPage() {
                   type="button"
                   onClick={() => scrollToCategory(category.slug)}
                   className={cn(
-                    "shrink-0 cursor-pointer rounded-full border px-4 py-2 text-sm font-bold whitespace-nowrap transition-all",
+                    "inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border px-4 text-sm font-bold whitespace-nowrap transition-all",
                     activeCategory === category.slug
                       ? "border-primary bg-primary text-cream-50 shadow-sm"
                       : "border-line bg-surface text-brand-fg hover:border-gold-500 hover:bg-accent-soft/60",
@@ -150,7 +162,12 @@ export function MenuPage() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-6xl px-5 py-8 sm:px-6 lg:px-8 lg:py-10">
+      <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {searching
+            ? `${filteredProducts.length} ${filteredProducts.length === 1 ? "item encontrado" : "itens encontrados"} para “${search}”.`
+            : ""}
+        </p>
         {filteredProducts.length === 0 ? (
           <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
             <div className="grid size-16 place-items-center rounded-full bg-primary-soft text-brand-fg">
@@ -180,7 +197,7 @@ export function MenuPage() {
             {categoriesWithProducts.map((category) => {
               const products = filteredProducts.filter((product) => product.categoryId === category.id);
               return (
-                <section key={category.id} id={`categoria-${category.slug}`} className="scroll-mt-44 sm:scroll-mt-48">
+                <section key={category.id} id={`categoria-${category.slug}`} className="scroll-mt-52 sm:scroll-mt-54">
                   <div className="mb-4 flex items-end justify-between gap-4">
                     <div>
                       <h2 className="font-display text-2xl font-semibold text-heading sm:text-[1.7rem]">{category.name}</h2>
@@ -213,13 +230,14 @@ export function MenuPage() {
                   Sua sacola está vazia. Toque em <strong className="text-heading">Adicionar</strong> na sua quentinha favorita para
                   começar o pedido.
                 </p>
-                <Link to="/" className="text-sm font-bold text-brand-fg hover:text-accent">
+                <Link to="/" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-fg hover:text-accent">
                   Voltar para o início
                 </Link>
               </div>
             ) : null}
           </div>
         )}
+      </div>
       </main>
 
       <StoreFooter settings={settings} />
@@ -240,6 +258,7 @@ export function MenuPage() {
           <button
             type="button"
             onClick={openCart}
+            aria-label={`Ver sacola com ${totalItems} ${totalItems === 1 ? "item" : "itens"}, total ${formatBRL(subtotalCents)}`}
             className="mx-auto flex h-14 w-full max-w-lg cursor-pointer items-center justify-between gap-3 rounded-2xl bg-primary px-5 text-cream-50 shadow-[0_18px_40px_-12px_rgb(42_7_11/0.7)] transition-transform active:scale-[0.99]"
           >
             <span className="flex items-center gap-2.5 text-sm font-bold">
