@@ -88,6 +88,16 @@ function watchVlibrasHosts() {
   const apply = () => {
     injectShadowStyle("vlibras-access-wrapper", "data-mg-vlibras-access", ACCESS_SHADOW_CSS);
     injectShadowStyle("vlibras-app-root", "data-mg-vlibras-app", APP_SHADOW_CSS);
+    // Os hosts são injetados direto no <body>, fora dos landmarks da página.
+    // Marcá-los como região mantém o widget navegável por landmarks e acessível.
+    const markLandmark = (id: string, label: string) => {
+      const host = document.getElementById(id);
+      if (!host) return;
+      host.setAttribute("role", "region");
+      host.setAttribute("aria-label", label);
+    };
+    markLandmark("vlibras-access-wrapper", "Acessibilidade em Libras (VLibras)");
+    markLandmark("vlibras-app-root", "Player de Libras (VLibras)");
   };
   apply();
   const observer = new MutationObserver(apply);
