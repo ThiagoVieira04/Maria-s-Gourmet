@@ -3,6 +3,8 @@
 @import "@fontsource-variable/fraunces/wght-italic.css";
 @import "@fontsource-variable/manrope";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
@@ -32,6 +34,42 @@
   --color-leaf-600: #25683f;
   --color-leaf-500: #2f7d4f;
   --color-leaf-100: #e2f2e8;
+
+  /* Tokens semânticos: superfícies, texto, linhas e marca.
+     Os valores abaixo são o tema claro; o tema escuro sobrescreve estas variáveis em `.dark`. */
+  --color-page: #fffaf2;
+  --color-surface: #ffffff;
+  --color-surface-2: #fdf4e7;
+  --color-surface-3: #f8eee0;
+  --color-line: rgb(75 12 19 / 0.1);
+  --color-line-strong: rgb(75 12 19 / 0.2);
+  --color-fg: #2b1a17;
+  --color-fg-soft: #6b554f;
+  --color-heading: #2a070b;
+  --color-primary: #4b0c13;
+  --color-primary-hover: #65141c;
+  --color-primary-active: #3a0a10;
+  --color-primary-soft: rgb(75 12 19 / 0.08);
+  --color-primary-soft-hover: rgb(75 12 19 / 0.15);
+  --color-brand-fg: #4b0c13;
+  --color-accent: #8f5e14;
+  --color-accent-strong: #7a4f10;
+  --color-accent-soft: #f9e9c9;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fef2f2;
+  --color-danger-line: #fecaca;
+  --color-success: #25683f;
+  --color-success-soft: #e2f2e8;
+  --color-success-line: #b7dcc4;
+  --color-warning: #b45309;
+  --color-warning-soft: #fffbeb;
+  --color-warning-line: #fcd34d;
+  --color-progress: #c2410c;
+  --color-progress-soft: #ffedd5;
+  --color-progress-line: #fdba74;
+  --color-info: #075985;
+  --color-info-soft: #e0f2fe;
+  --color-info-line: #7dd3fc;
 
   --shadow-soft: 0 14px 40px -18px rgb(42 7 11 / 0.35);
   --shadow-card: 0 8px 28px -16px rgb(42 7 11 / 0.28);
@@ -95,9 +133,50 @@
   html {
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  .dark {
+    --color-page: #150809;
+    --color-surface: #211012;
+    --color-surface-2: #2a1518;
+    --color-surface-3: #34191d;
+    --color-line: rgb(253 244 231 / 0.1);
+    --color-line-strong: rgb(253 244 231 / 0.2);
+    --color-fg: #fdf4e7;
+    --color-fg-soft: #c7b0a5;
+    --color-heading: #fdf4e7;
+    --color-primary: #8a2530;
+    --color-primary-hover: #9e303b;
+    --color-primary-active: #7a1f29;
+    --color-primary-soft: rgb(240 203 133 / 0.1);
+    --color-primary-soft-hover: rgb(240 203 133 / 0.18);
+    --color-brand-fg: #f3c8c2;
+    --color-accent: #f0cb85;
+    --color-accent-strong: #f9e9c9;
+    --color-accent-soft: #3a2515;
+    --color-danger: #fca5a5;
+    --color-danger-soft: #3b1517;
+    --color-danger-line: #7f2d2d;
+    --color-success: #8fe0ae;
+    --color-success-soft: #14301f;
+    --color-success-line: #2c5e40;
+    --color-warning: #fcd34d;
+    --color-warning-soft: #3a2a10;
+    --color-warning-line: #7a5a1a;
+    --color-progress: #fdba74;
+    --color-progress-soft: #3a1e10;
+    --color-progress-line: #7a3e1c;
+    --color-info: #7dd3fc;
+    --color-info-soft: #10293a;
+    --color-info-line: #1e4a63;
+    --shadow-soft: 0 14px 40px -18px rgb(0 0 0 / 0.65);
+    --shadow-card: 0 8px 28px -16px rgb(0 0 0 / 0.55);
   }
   body {
-    @apply bg-cream-50 font-sans text-ink antialiased;
+    @apply bg-page font-sans text-fg antialiased;
     text-rendering: optimizeLegibility;
   }
   h1,

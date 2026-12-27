@@ -77,16 +77,16 @@ function SectionCard({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="scroll-mt-36 rounded-3xl border border-wine-700/8 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6 lg:scroll-mt-8"
+      className="scroll-mt-36 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6 lg:scroll-mt-8"
     >
       <div className="flex items-start gap-3">
-        <span className="hidden size-11 shrink-0 place-items-center rounded-2xl bg-wine-700/8 text-wine-700 sm:grid">{icon}</span>
+        <span className="hidden size-11 shrink-0 place-items-center rounded-2xl bg-primary-soft text-brand-fg sm:grid">{icon}</span>
         <div className="min-w-0">
-          <p className="text-xs font-bold tracking-[0.2em] text-gold-600 uppercase">{eyebrow}</p>
-          <h2 id={`${id}-title`} className="mt-0.5 font-display text-2xl leading-tight font-semibold text-wine-900">
+          <p className="text-xs font-bold tracking-[0.2em] text-accent uppercase">{eyebrow}</p>
+          <h2 id={`${id}-title`} className="mt-0.5 font-display text-2xl leading-tight font-semibold text-heading">
             {title}
           </h2>
-          <p className="mt-1 text-sm leading-relaxed text-ink-soft">{description}</p>
+          <p className="mt-1 text-sm leading-relaxed text-fg-soft">{description}</p>
         </div>
       </div>
       <div className="mt-5">{children}</div>
@@ -189,7 +189,7 @@ function StoreInfoForm({ settings }: { settings: StoreSettings }) {
           hint="Opcional, mas recomendado. Com DDD (ex.: (21) 99999-9999). É o número que os clientes usam para tirar dúvidas e que aparece nos pedidos."
         >
           <div className="relative">
-            <MessageCircle className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-soft/60" aria-hidden />
+            <MessageCircle className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-soft/60" aria-hidden />
             <Input
               id="store-whatsapp"
               type="tel"
@@ -273,22 +273,22 @@ function HoursForm({ settings, state }: { settings: StoreSettings; state: StoreS
       <div
         className={cn(
           "mb-5 flex items-start gap-3 rounded-2xl border px-4 py-3.5",
-          state.isOpen ? "border-leaf-500/25 bg-leaf-100/70" : "border-red-200 bg-red-50",
+          state.isOpen ? "border-success-line bg-success-soft/70" : "border-danger-line bg-danger-soft",
         )}
       >
         <span
           className={cn(
             "mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl",
-            state.isOpen ? "bg-leaf-500 text-white" : "bg-red-100 text-red-700",
+            state.isOpen ? "bg-leaf-500 text-white" : "bg-danger-soft text-danger",
           )}
         >
           <Clock className="size-4" />
         </span>
         <div className="min-w-0 text-sm">
-          <p className={cn("font-bold", state.isOpen ? "text-leaf-600" : "text-red-700")}>
+          <p className={cn("font-bold", state.isOpen ? "text-success" : "text-danger")}>
             {state.isOpen ? "A loja está aberta agora" : "A loja está fechada agora"}
           </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{state.message}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-soft">{state.message}</p>
         </div>
       </div>
 
@@ -307,8 +307,8 @@ function HoursForm({ settings, state }: { settings: StoreSettings; state: StoreS
       </Field>
 
       <div className="mt-5">
-        <p className="text-sm font-bold text-wine-900">Horário de funcionamento por dia da semana</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
+        <p className="text-sm font-bold text-heading">Horário de funcionamento por dia da semana</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-fg-soft">
           Horários no fuso de Brasília. Se o fechamento for antes da abertura, o expediente atravessa a meia-noite (ex.: 18:00 às 01:00).
         </p>
         <div className="mt-3 space-y-2">
@@ -319,12 +319,12 @@ function HoursForm({ settings, state }: { settings: StoreSettings; state: StoreS
               <div
                 key={entry.day}
                 className={cn(
-                  "grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-wine-700/8 px-3.5 py-3 sm:grid-cols-[minmax(120px,1fr)_auto_auto_auto]",
-                  closed ? "bg-cream-100/70" : "bg-cream-50",
+                  "grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-line px-3.5 py-3 sm:grid-cols-[minmax(120px,1fr)_auto_auto_auto]",
+                  closed ? "bg-surface-2/70" : "bg-page",
                 )}
               >
-                <p className={cn("text-sm font-bold", closed ? "text-ink-soft" : "text-wine-900")}>{day?.label}</p>
-                <label className="flex cursor-pointer items-center justify-end gap-2 text-xs font-semibold text-ink-soft sm:justify-self-start">
+                <p className={cn("text-sm font-bold", closed ? "text-fg-soft" : "text-heading")}>{day?.label}</p>
+                <label className="flex cursor-pointer items-center justify-end gap-2 text-xs font-semibold text-fg-soft sm:justify-self-start">
                   <input
                     type="checkbox"
                     checked={closed}
@@ -345,7 +345,7 @@ function HoursForm({ settings, state }: { settings: StoreSettings; state: StoreS
                     onChange={(event) => updateDay(entry.day, { open: event.target.value })}
                     className="h-10 w-full sm:w-32"
                   />
-                  <span className="text-xs font-semibold text-ink-soft">às</span>
+                  <span className="text-xs font-semibold text-fg-soft">às</span>
                   <label className="sr-only" htmlFor={`hours-close-${entry.day}`}>
                     Fechamento de {day?.label}
                   </label>
@@ -431,7 +431,7 @@ function PaymentsForm({ settings }: { settings: StoreSettings }) {
   return (
     <form onSubmit={handleSubmit} noValidate>
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-wine-700/10 bg-cream-50 p-4">
+        <div className="rounded-2xl border border-line bg-page p-4">
           <Toggle
             checked={pixEnabled}
             onChange={setPixEnabled}
@@ -439,7 +439,7 @@ function PaymentsForm({ settings }: { settings: StoreSettings }) {
             description="Cliente paga antes; a loja confere e confirma manualmente."
           />
         </div>
-        <div className="rounded-2xl border border-wine-700/10 bg-cream-50 p-4">
+        <div className="rounded-2xl border border-line bg-page p-4">
           <Toggle
             checked={cashEnabled}
             onChange={setCashEnabled}
@@ -447,7 +447,7 @@ function PaymentsForm({ settings }: { settings: StoreSettings }) {
             description="Pago na entrega ou na retirada. O cliente pode informar troco."
           />
         </div>
-        <div className="rounded-2xl border border-wine-700/10 bg-cream-50 p-4">
+        <div className="rounded-2xl border border-line bg-page p-4">
           <Toggle
             checked={cardEnabled}
             onChange={setCardEnabled}
@@ -458,37 +458,37 @@ function PaymentsForm({ settings }: { settings: StoreSettings }) {
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        <div className="flex items-start gap-2.5 rounded-2xl bg-cream-100 px-3.5 py-3 text-xs leading-relaxed text-ink-soft">
-          <QrCode className="mt-0.5 size-4 shrink-0 text-wine-700" />
+        <div className="flex items-start gap-2.5 rounded-2xl bg-surface-2 px-3.5 py-3 text-xs leading-relaxed text-fg-soft">
+          <QrCode className="mt-0.5 size-4 shrink-0 text-brand-fg" />
           <span>
-            <strong className="text-ink">PIX:</strong> o site gera um QR Code com valor exato e código MG do pedido. O cliente toca em “Já fiz o
+            <strong className="text-fg">PIX:</strong> o site gera um QR Code com valor exato e código MG do pedido. O cliente toca em “Já fiz o
             pagamento” e a loja confirma pelo app do banco.
           </span>
         </div>
-        <div className="flex items-start gap-2.5 rounded-2xl bg-cream-100 px-3.5 py-3 text-xs leading-relaxed text-ink-soft">
-          <Banknote className="mt-0.5 size-4 shrink-0 text-wine-700" />
+        <div className="flex items-start gap-2.5 rounded-2xl bg-surface-2 px-3.5 py-3 text-xs leading-relaxed text-fg-soft">
+          <Banknote className="mt-0.5 size-4 shrink-0 text-brand-fg" />
           <span>
-            <strong className="text-ink">Dinheiro:</strong> o pedido já entra na fila e o pagamento fica “a receber” até a entrega/retirada (ou
+            <strong className="text-fg">Dinheiro:</strong> o pedido já entra na fila e o pagamento fica “a receber” até a entrega/retirada (ou
             confirmação manual).
           </span>
         </div>
-        <div className="flex items-start gap-2.5 rounded-2xl bg-cream-100 px-3.5 py-3 text-xs leading-relaxed text-ink-soft">
-          <CreditCard className="mt-0.5 size-4 shrink-0 text-wine-700" />
+        <div className="flex items-start gap-2.5 rounded-2xl bg-surface-2 px-3.5 py-3 text-xs leading-relaxed text-fg-soft">
+          <CreditCard className="mt-0.5 size-4 shrink-0 text-brand-fg" />
           <span>
-            <strong className="text-ink">Cartão:</strong> apenas débito ou crédito na maquininha, no momento da entrega ou retirada. Nenhum dado
+            <strong className="text-fg">Cartão:</strong> apenas débito ou crédito na maquininha, no momento da entrega ou retirada. Nenhum dado
             de cartão passa pelo site.
           </span>
         </div>
       </div>
 
-      <div className={cn("mt-5 rounded-2xl border border-wine-700/10 p-4", pixEnabled ? "bg-cream-50" : "bg-cream-100 opacity-70")}>
+      <div className={cn("mt-5 rounded-2xl border border-line p-4", pixEnabled ? "bg-page" : "bg-surface-2 opacity-70")}>
         <div className="flex items-center gap-2">
-          <span className="grid size-8 place-items-center rounded-xl bg-wine-700/8 text-wine-700">
+          <span className="grid size-8 place-items-center rounded-xl bg-primary-soft text-brand-fg">
             <Landmark className="size-4" />
           </span>
           <div>
-            <p className="text-sm font-bold text-wine-900">Conta recebedora do PIX</p>
-            <p className="text-xs text-ink-soft">Esses dados aparecem para o cliente na tela de pagamento e na conferência do painel.</p>
+            <p className="text-sm font-bold text-heading">Conta recebedora do PIX</p>
+            <p className="text-xs text-fg-soft">Esses dados aparecem para o cliente na tela de pagamento e na conferência do painel.</p>
           </div>
         </div>
 
@@ -526,7 +526,7 @@ function PaymentsForm({ settings }: { settings: StoreSettings }) {
           </Field>
         </div>
 
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-gold-400/50 bg-gold-100/60 px-3.5 py-3 text-xs leading-relaxed text-gold-700">
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-gold-400/50 bg-accent-soft/60 px-3.5 py-3 text-xs leading-relaxed text-accent-strong">
           <Info className="mt-0.5 size-4 shrink-0" />
           <p>
             <strong className="font-bold">A confirmação do PIX é sempre manual.</strong> O site não consulta o banco nem confirma pagamentos
@@ -567,7 +567,7 @@ function DemoDataForm({ settings }: { settings: StoreSettings }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <div className="rounded-2xl border border-wine-700/10 bg-cream-50 p-4">
+      <div className="rounded-2xl border border-line bg-page p-4">
         <Toggle
           checked={demoData}
           onChange={setDemoData}
@@ -657,7 +657,7 @@ function PasswordForm() {
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-soft">
+        <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-fg-soft">
           <input
             type="checkbox"
             checked={showPasswords}
@@ -693,9 +693,9 @@ export function AdminSettingsPage() {
   return (
     <div>
       <div>
-        <p className="text-xs font-bold tracking-[0.2em] text-gold-600 uppercase">Administração</p>
-        <h1 className="mt-0.5 font-display text-3xl font-semibold text-wine-900">Configurações</h1>
-        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-soft">
+        <p className="text-xs font-bold tracking-[0.2em] text-accent uppercase">Administração</p>
+        <h1 className="mt-0.5 font-display text-3xl font-semibold text-heading">Configurações</h1>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-fg-soft">
           Ajuste os dados da loja, os horários de atendimento, as formas de pagamento e o acesso ao painel. Cada seção é salva separadamente.
         </p>
       </div>
@@ -706,7 +706,7 @@ export function AdminSettingsPage() {
           <a
             key={link.href}
             href={link.href}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-wine-700/12 bg-white px-3.5 py-2 text-xs font-bold whitespace-nowrap text-wine-700 transition-colors hover:border-gold-500 hover:bg-gold-100/60"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-bold whitespace-nowrap text-brand-fg transition-colors hover:border-gold-500 hover:bg-accent-soft/60"
           >
             <link.icon className="size-3.5" /> {link.label}
           </a>

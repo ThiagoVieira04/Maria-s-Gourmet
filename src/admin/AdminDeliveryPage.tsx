@@ -47,22 +47,22 @@ function DeliverySettingsForm({ settings, onSaved }: { settings: StoreSettings; 
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="rounded-3xl border border-wine-700/8 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
+    <form onSubmit={handleSubmit} noValidate className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
       <div className="flex items-center gap-2.5">
-        <span className="grid size-10 place-items-center rounded-xl bg-wine-700/8 text-wine-700">
+        <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-brand-fg">
           <Bike className="size-5" />
         </span>
         <div>
-          <h2 className="font-display text-xl font-semibold text-wine-900">Como os clientes recebem</h2>
-          <p className="text-sm text-ink-soft">Ative, pause ou ajuste as regras de entrega e retirada.</p>
+          <h2 className="font-display text-xl font-semibold text-heading">Como os clientes recebem</h2>
+          <p className="text-sm text-fg-soft">Ative, pause ou ajuste as regras de entrega e retirada.</p>
         </div>
       </div>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-wine-700/10 bg-cream-50 p-4">
+        <div className="rounded-2xl border border-line bg-page p-4">
           <Toggle checked={enabled} onChange={setEnabled} label="Entrega ativa" description="Clientes podem escolher receber em casa com taxa por bairro." />
         </div>
-        <div className="rounded-2xl border border-wine-700/10 bg-cream-50 p-4">
+        <div className="rounded-2xl border border-line bg-page p-4">
           <Toggle checked={pickupEnabled} onChange={setPickupEnabled} label="Retirada ativa" description="Clientes podem retirar o pedido no local, sem taxa." />
         </div>
         <Field label="Pedido mínimo para entrega (R$)" htmlFor="min-order" hint="Use 0,00 para não exigir valor mínimo.">
@@ -77,8 +77,8 @@ function DeliverySettingsForm({ settings, onSaved }: { settings: StoreSettings; 
       </div>
 
       {parseCurrencyToCents(minOrder) > 0 ? (
-        <p className="mt-3 text-xs text-ink-soft">
-          Com o pedido mínimo de <strong className="font-bold text-wine-900">{formatBRL(parseCurrencyToCents(minOrder))}</strong>, pedidos de
+        <p className="mt-3 text-xs text-fg-soft">
+          Com o pedido mínimo de <strong className="font-bold text-heading">{formatBRL(parseCurrencyToCents(minOrder))}</strong>, pedidos de
           entrega abaixo desse valor são bloqueados. Na retirada não há mínimo.
         </p>
       ) : null}
@@ -158,11 +158,11 @@ function ZoneForm({ zone, onClose, onSaved }: { zone: ZoneDto | null; onClose: (
         <Field label="Ordem de exibição" htmlFor="zone-order" hint="Menor número aparece primeiro no checkout." className="sm:max-w-40">
           <Input id="zone-order" type="number" min={0} max={999} value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} />
         </Field>
-        <div className="rounded-xl border border-wine-700/10 bg-white px-3.5 py-3">
+        <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
           <Toggle checked={active} onChange={setActive} label="Bairro/região ativo" description="Se desligado, não aparece como opção de entrega." />
         </div>
       </div>
-      <div className="sticky bottom-0 flex items-center justify-end gap-2.5 border-t border-wine-700/10 bg-cream-50/95 px-5 py-4 backdrop-blur-sm sm:px-6">
+      <div className="sticky bottom-0 flex items-center justify-end gap-2.5 border-t border-line bg-page/95 px-5 py-4 backdrop-blur-sm sm:px-6">
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
           Cancelar
         </Button>
@@ -222,9 +222,9 @@ export function AdminDeliveryPage() {
   return (
     <div>
       <div>
-        <p className="text-xs font-bold tracking-[0.2em] text-gold-600 uppercase">Logística</p>
-        <h1 className="mt-0.5 font-display text-3xl font-semibold text-wine-900">Entrega e retirada</h1>
-        <p className="mt-1 text-sm text-ink-soft">Defina os bairros atendidos, as taxas, o tempo estimado e as regras de retirada.</p>
+        <p className="text-xs font-bold tracking-[0.2em] text-accent uppercase">Logística</p>
+        <h1 className="mt-0.5 font-display text-3xl font-semibold text-heading">Entrega e retirada</h1>
+        <p className="mt-1 text-sm text-fg-soft">Defina os bairros atendidos, as taxas, o tempo estimado e as regras de retirada.</p>
       </div>
 
       <div className="mt-6 space-y-6">
@@ -237,15 +237,15 @@ export function AdminDeliveryPage() {
           }}
         />
 
-        <section className="rounded-3xl border border-wine-700/8 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
+        <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="grid size-10 place-items-center rounded-xl bg-gold-100 text-gold-700">
+              <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent-strong">
                 <MapPin className="size-5" />
               </span>
               <div>
-                <h2 className="font-display text-xl font-semibold text-wine-900">Bairros e taxas de entrega</h2>
-                <p className="text-sm text-ink-soft">
+                <h2 className="font-display text-xl font-semibold text-heading">Bairros e taxas de entrega</h2>
+                <p className="text-sm text-fg-soft">
                   {activeCount} {activeCount === 1 ? "região ativa" : "regiões ativas"} de {zones.length}. A taxa escolhida vale para os próximos pedidos.
                 </p>
               </div>
@@ -256,9 +256,9 @@ export function AdminDeliveryPage() {
           </div>
 
           {zones.length === 0 ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-wine-700/20 px-5 py-10 text-center">
-              <p className="font-display text-lg font-semibold text-wine-900">Nenhuma região cadastrada</p>
-              <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-ink-soft">
+            <div className="mt-5 rounded-2xl border border-dashed border-line-strong px-5 py-10 text-center">
+              <p className="font-display text-lg font-semibold text-heading">Nenhuma região cadastrada</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-fg-soft">
                 Sem bairros cadastrados, os clientes não conseguem escolher entrega. Adicione as regiões que você atende ou desative a entrega.
               </p>
             </div>
@@ -268,23 +268,23 @@ export function AdminDeliveryPage() {
                 <li
                   key={zone.id}
                   className={cn(
-                    "flex flex-col gap-3 rounded-2xl border border-wine-700/8 bg-cream-50 p-4 sm:flex-row sm:items-center sm:justify-between",
+                    "flex flex-col gap-3 rounded-2xl border border-line bg-page p-4 sm:flex-row sm:items-center sm:justify-between",
                     !zone.active && "opacity-70",
                   )}
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-base font-semibold text-wine-900">{zone.name}</h3>
+                      <h3 className="font-display text-base font-semibold text-heading">{zone.name}</h3>
                       {zone.active ? (
-                        <span className="rounded-full bg-leaf-100 px-2 py-0.5 text-[10px] font-bold text-leaf-600">Ativo</span>
+                        <span className="rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-bold text-success">Ativo</span>
                       ) : (
-                        <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-bold text-ink-soft">Inativo</span>
+                        <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-bold text-fg-soft">Inativo</span>
                       )}
-                      <span className="text-[11px] text-ink-soft">ordem {zone.sortOrder}</span>
+                      <span className="text-[11px] text-fg-soft">ordem {zone.sortOrder}</span>
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                      <span className="font-extrabold text-wine-900">{zone.feeCents === 0 ? "Entrega grátis" : formatBRL(zone.feeCents)}</span>
-                      <span className="inline-flex items-center gap-1.5 text-ink-soft">
+                      <span className="font-extrabold text-heading">{zone.feeCents === 0 ? "Entrega grátis" : formatBRL(zone.feeCents)}</span>
+                      <span className="inline-flex items-center gap-1.5 text-fg-soft">
                         <Clock className="size-3.5" /> {zone.etaMinMinutes}–{zone.etaMaxMinutes} min
                       </span>
                     </div>
@@ -296,7 +296,7 @@ export function AdminDeliveryPage() {
                       onClick={() => toggleMutation.mutate(zone)}
                       className={cn(
                         "h-9 cursor-pointer rounded-xl px-3 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-60",
-                        zone.active ? "bg-leaf-100 text-leaf-600 hover:bg-leaf-100/70" : "bg-cream-200 text-wine-700 hover:bg-cream-300",
+                        zone.active ? "bg-success-soft text-success hover:bg-success-soft/70" : "bg-surface-3 text-brand-fg hover:bg-surface-3",
                       )}
                     >
                       {zone.active ? "Desativar" : "Ativar"}
@@ -304,7 +304,7 @@ export function AdminDeliveryPage() {
                     <button
                       type="button"
                       onClick={() => setZoneModal({ open: true, zone })}
-                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-wine-700/15 bg-white px-3 text-xs font-bold text-wine-700 transition-colors hover:bg-wine-700 hover:text-cream-50"
+                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-brand-fg transition-colors hover:bg-primary hover:text-cream-50"
                     >
                       <Pencil className="size-3.5" /> Editar
                     </button>
@@ -312,7 +312,7 @@ export function AdminDeliveryPage() {
                       type="button"
                       onClick={() => setDeleteTarget(zone)}
                       aria-label={`Excluir ${zone.name}`}
-                      className="grid size-9 cursor-pointer place-items-center rounded-xl border border-red-200 bg-white text-red-700 transition-colors hover:bg-red-600 hover:text-white"
+                      className="grid size-9 cursor-pointer place-items-center rounded-xl border border-danger-line bg-surface text-danger transition-colors hover:bg-red-600 hover:text-white"
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -322,7 +322,7 @@ export function AdminDeliveryPage() {
             </ul>
           )}
 
-          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-cream-100 px-4 py-3 text-xs leading-relaxed text-ink-soft">
+          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-xs leading-relaxed text-fg-soft">
             <Store className="mt-0.5 size-3.5 shrink-0" />
             Pedidos já realizados guardam a taxa e o endereço do momento em que foram feitos. Alterar ou excluir um bairro não muda pedidos
             antigos.
@@ -367,8 +367,8 @@ export function AdminDeliveryPage() {
           </div>
         }
       >
-        <div className="px-5 py-5 text-sm text-ink-soft">
-          Você está prestes a excluir <strong className="font-bold text-wine-900">{deleteTarget?.name}</strong>.
+        <div className="px-5 py-5 text-sm text-fg-soft">
+          Você está prestes a excluir <strong className="font-bold text-heading">{deleteTarget?.name}</strong>.
         </div>
       </Modal>
     </div>

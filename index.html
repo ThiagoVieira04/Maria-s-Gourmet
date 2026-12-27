@@ -4,6 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#3a0a10" />
+    <script>
+      // Aplica o tema (claro/escuro/sistema) antes da primeira pintura para evitar piscar na cor errada.
+      (function () {
+        try {
+          var pref = window.localStorage.getItem("mg-theme") || "sistema";
+          var dark =
+            pref === "escuro" ||
+            (pref === "sistema" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch (error) {
+          /* sem acesso ao localStorage: segue o tema claro padrão */
+        }
+      })();
+    </script>
     <title>Maria's Gourmet — Quentinhas caseiras em Piabetá, Magé/RJ</title>
     <meta
       name="description"

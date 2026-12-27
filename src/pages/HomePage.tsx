@@ -49,7 +49,7 @@ export function HomePage() {
   const hasDelivery = settings.delivery.enabled;
 
   return (
-    <div className="min-h-dvh bg-cream-50">
+    <div className="min-h-dvh bg-page">
       <StoreHeader state={state} />
 
       {/* Hero */}
@@ -131,7 +131,7 @@ export function HomePage() {
                 <Logo className="size-14 rounded-2xl sm:size-16" priority animated />
                 <div className="leading-tight">
                   <p className="font-display text-base font-semibold">Maria's Gourmet</p>
-                  <p className="text-[11px] font-semibold text-gold-600">Sabor de comida de casa</p>
+                  <p className="text-[11px] font-semibold text-gold-700">Sabor de comida de casa</p>
                 </div>
               </div>
             </div>
@@ -144,7 +144,7 @@ export function HomePage() {
       </section>
 
       {/* Benefícios */}
-      <section className="border-b border-wine-700/8 bg-cream-100">
+      <section className="border-b border-line bg-surface-2">
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-5 py-7 sm:px-6 lg:grid-cols-4 lg:gap-6 lg:px-8">
           {[
             { icon: Salad, title: "Salada à parte grátis", text: "Acompanha todas as quentinhas, sem custo." },
@@ -159,12 +159,12 @@ export function HomePage() {
             .slice(0, 4)
             .map((benefit) => (
               <div key={benefit.title} className="flex items-start gap-3">
-                <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-wine-700 text-gold-300">
+                <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-gold-300">
                   <benefit.icon className="size-5" />
                 </div>
                 <div>
-                  <h3 className="font-sans text-sm font-bold text-wine-900">{benefit.title}</h3>
-                  <p className="mt-0.5 text-xs leading-relaxed text-ink-soft sm:text-[13px]">{benefit.text}</p>
+                  <h3 className="font-sans text-sm font-bold text-heading">{benefit.title}</h3>
+                  <p className="mt-0.5 text-xs leading-relaxed text-fg-soft sm:text-[13px]">{benefit.text}</p>
                 </div>
               </div>
             ))}
@@ -181,7 +181,7 @@ export function HomePage() {
           />
           <Link
             to="/cardapio"
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-wine-700 transition-colors hover:text-gold-600"
+            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-brand-fg transition-colors hover:text-accent"
           >
             Ver cardápio completo <ArrowRight className="size-4" />
           </Link>
@@ -193,16 +193,16 @@ export function HomePage() {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-3xl border border-gold-400/40 bg-gradient-to-r from-gold-100 to-cream-100 px-6 py-6 sm:flex-row sm:px-8">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-3xl border border-gold-400/40 bg-gradient-to-r from-accent-soft to-surface-2 px-6 py-6 sm:flex-row sm:px-8">
           <div>
-            <p className="font-display text-xl font-semibold text-wine-900">Quentinha completa por R$ 12,00</p>
-            <p className="mt-1 text-sm text-ink-soft">
+            <p className="font-display text-xl font-semibold text-heading">Quentinha completa por R$ 12,00</p>
+            <p className="mt-1 text-sm text-fg-soft">
               Tamanho único, com arroz, feijão, carne, acompanhamento e salada à parte grátis.
             </p>
           </div>
           <Link
             to="/cardapio"
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-wine-700 px-6 text-sm font-bold text-cream-50 shadow-sm transition-colors hover:bg-wine-600"
+            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-primary px-6 text-sm font-bold text-cream-50 shadow-sm transition-colors hover:bg-primary-hover"
           >
             Escolher minha quentinha <ArrowRight className="size-4" />
           </Link>
@@ -210,7 +210,7 @@ export function HomePage() {
       </section>
 
       {/* Como funciona */}
-      <section id="como-funciona" className="scroll-mt-20 border-y border-wine-700/8 bg-cream-100 py-16 lg:py-20">
+      <section id="como-funciona" className="scroll-mt-20 border-y border-line bg-surface-2 py-16 lg:py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
           <SectionTitle
             align="center"
@@ -220,15 +220,15 @@ export function HomePage() {
           />
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {STEPS.map((step, index) => (
-              <div key={step.title} className="relative rounded-3xl border border-wine-700/8 bg-white p-6 shadow-[var(--shadow-card)]">
+              <div key={step.title} className="relative rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
                 <span className="absolute top-5 right-5 font-display text-4xl leading-none font-semibold text-gold-300/70">
                   0{index + 1}
                 </span>
-                <div className="grid size-12 place-items-center rounded-2xl bg-wine-700 text-gold-300">
+                <div className="grid size-12 place-items-center rounded-2xl bg-primary text-gold-300">
                   <step.icon className="size-5.5" />
                 </div>
-                <h3 className="mt-4 font-display text-xl font-semibold text-wine-900">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-soft">{step.text}</p>
+                <h3 className="mt-4 font-display text-xl font-semibold text-heading">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-fg-soft">{step.text}</p>
               </div>
             ))}
           </div>

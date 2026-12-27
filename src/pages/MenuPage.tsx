@@ -57,7 +57,7 @@ export function MenuPage() {
   }
 
   return (
-    <div className={cn("min-h-dvh bg-cream-50", totalItems > 0 && "pb-24 lg:pb-0")}>
+    <div className={cn("min-h-dvh bg-page", totalItems > 0 && "pb-24 lg:pb-0")}>
       <StoreHeader state={state} />
 
       {/* Cabeçalho do cardápio */}
@@ -92,8 +92,8 @@ export function MenuPage() {
       </section>
 
       {!state.isOpen ? (
-        <div className="border-b border-red-200 bg-red-50">
-          <div className="mx-auto flex max-w-6xl items-start gap-2.5 px-5 py-3.5 text-sm text-red-800 sm:px-6 lg:px-8">
+        <div className="border-b border-danger-line bg-danger-soft">
+          <div className="mx-auto flex max-w-6xl items-start gap-2.5 px-5 py-3.5 text-sm text-danger sm:px-6 lg:px-8">
             <Clock className="mt-0.5 size-4 shrink-0" />
             <p>
               <strong className="font-bold">Estamos fechados no momento.</strong> {state.message}. Você pode ver o cardápio, mas os
@@ -104,24 +104,24 @@ export function MenuPage() {
       ) : null}
 
       {/* Busca + categorias */}
-      <div className="sticky top-18 z-30 border-b border-wine-700/8 bg-cream-50/95 backdrop-blur-md sm:top-20">
+      <div className="sticky top-18 z-30 border-b border-line bg-page/95 backdrop-blur-md sm:top-20">
         <div className="mx-auto max-w-6xl px-5 py-3 sm:px-6 lg:px-8">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-ink-soft/60" aria-hidden />
+            <Search className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-fg-soft/60" aria-hidden />
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar no cardápio: acebolada, frango, suco..."
               aria-label="Buscar no cardápio"
-              className="h-11 w-full rounded-2xl border border-wine-700/12 bg-white pr-11 pl-11 text-[15px] text-ink placeholder:text-ink-soft/55 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
+              className="h-11 w-full rounded-2xl border border-line bg-surface pr-11 pl-11 text-[15px] text-fg placeholder:text-fg-soft/55 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
             />
             {search ? (
               <button
                 type="button"
                 onClick={() => setSearch("")}
                 aria-label="Limpar busca"
-                className="absolute top-1/2 right-3 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-wine-700/8"
+                className="absolute top-1/2 right-3 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-soft hover:bg-primary-soft"
               >
                 <X className="size-4" />
               </button>
@@ -138,8 +138,8 @@ export function MenuPage() {
                   className={cn(
                     "shrink-0 cursor-pointer rounded-full border px-4 py-2 text-sm font-bold whitespace-nowrap transition-all",
                     activeCategory === category.slug
-                      ? "border-wine-700 bg-wine-700 text-cream-50 shadow-sm"
-                      : "border-wine-700/12 bg-white text-wine-700 hover:border-gold-500 hover:bg-gold-100/60",
+                      ? "border-primary bg-primary text-cream-50 shadow-sm"
+                      : "border-line bg-surface text-brand-fg hover:border-gold-500 hover:bg-accent-soft/60",
                   )}
                 >
                   {category.name}
@@ -153,11 +153,11 @@ export function MenuPage() {
       <main className="mx-auto max-w-6xl px-5 py-8 sm:px-6 lg:px-8 lg:py-10">
         {filteredProducts.length === 0 ? (
           <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
-            <div className="grid size-16 place-items-center rounded-full bg-wine-700/8 text-wine-700">
+            <div className="grid size-16 place-items-center rounded-full bg-primary-soft text-brand-fg">
               <Search className="size-7" />
             </div>
-            <h2 className="font-display text-xl font-semibold text-wine-900">Nada encontrado por aqui</h2>
-            <p className="text-sm leading-relaxed text-ink-soft">
+            <h2 className="font-display text-xl font-semibold text-heading">Nada encontrado por aqui</h2>
+            <p className="text-sm leading-relaxed text-fg-soft">
               Não achamos nenhum item para “{search}”. Tente buscar por outro sabor ou veja o cardápio completo.
             </p>
             <Button variant="outline" onClick={() => setSearch("")}>
@@ -166,8 +166,8 @@ export function MenuPage() {
           </div>
         ) : searching ? (
           <section>
-            <h2 className="font-display text-2xl font-semibold text-wine-900">
-              Resultados para “{search}” <span className="font-sans text-base font-medium text-ink-soft">({filteredProducts.length})</span>
+            <h2 className="font-display text-2xl font-semibold text-heading">
+              Resultados para “{search}” <span className="font-sans text-base font-medium text-fg-soft">({filteredProducts.length})</span>
             </h2>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               {filteredProducts.map((product) => (
@@ -183,10 +183,10 @@ export function MenuPage() {
                 <section key={category.id} id={`categoria-${category.slug}`} className="scroll-mt-44 sm:scroll-mt-48">
                   <div className="mb-4 flex items-end justify-between gap-4">
                     <div>
-                      <h2 className="font-display text-2xl font-semibold text-wine-900 sm:text-[1.7rem]">{category.name}</h2>
-                      {category.description ? <p className="mt-1 text-sm leading-relaxed text-ink-soft">{category.description}</p> : null}
+                      <h2 className="font-display text-2xl font-semibold text-heading sm:text-[1.7rem]">{category.name}</h2>
+                      {category.description ? <p className="mt-1 text-sm leading-relaxed text-fg-soft">{category.description}</p> : null}
                     </div>
-                    <span className="hidden shrink-0 text-xs font-semibold text-ink-soft sm:block">
+                    <span className="hidden shrink-0 text-xs font-semibold text-fg-soft sm:block">
                       {products.length} {products.length === 1 ? "item" : "itens"}
                     </span>
                   </div>
@@ -200,20 +200,20 @@ export function MenuPage() {
             })}
 
             {settings.delivery.minOrderCents > 0 ? (
-              <p className="rounded-2xl border border-gold-400/40 bg-gold-100/60 px-4 py-3 text-sm text-gold-700">
+              <p className="rounded-2xl border border-gold-400/40 bg-accent-soft/60 px-4 py-3 text-sm text-accent-strong">
                 Pedido mínimo para entrega: <strong>{formatBRL(settings.delivery.minOrderCents)}</strong>. Na retirada não há valor
                 mínimo.
               </p>
             ) : null}
 
             {totalItems === 0 ? (
-              <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-wine-700/20 bg-cream-100/60 px-6 py-10 text-center">
-                <ShoppingBag className="size-7 text-wine-700/50" />
-                <p className="max-w-md text-sm leading-relaxed text-ink-soft">
-                  Sua sacola está vazia. Toque em <strong className="text-wine-900">Adicionar</strong> na sua quentinha favorita para
+              <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-line-strong bg-surface-2/60 px-6 py-10 text-center">
+                <ShoppingBag className="size-7 text-brand-fg/50" />
+                <p className="max-w-md text-sm leading-relaxed text-fg-soft">
+                  Sua sacola está vazia. Toque em <strong className="text-heading">Adicionar</strong> na sua quentinha favorita para
                   começar o pedido.
                 </p>
-                <Link to="/" className="text-sm font-bold text-wine-700 hover:text-gold-600">
+                <Link to="/" className="text-sm font-bold text-brand-fg hover:text-accent">
                   Voltar para o início
                 </Link>
               </div>
@@ -240,7 +240,7 @@ export function MenuPage() {
           <button
             type="button"
             onClick={openCart}
-            className="mx-auto flex h-14 w-full max-w-lg cursor-pointer items-center justify-between gap-3 rounded-2xl bg-wine-700 px-5 text-cream-50 shadow-[0_18px_40px_-12px_rgb(42_7_11/0.7)] transition-transform active:scale-[0.99]"
+            className="mx-auto flex h-14 w-full max-w-lg cursor-pointer items-center justify-between gap-3 rounded-2xl bg-primary px-5 text-cream-50 shadow-[0_18px_40px_-12px_rgb(42_7_11/0.7)] transition-transform active:scale-[0.99]"
           >
             <span className="flex items-center gap-2.5 text-sm font-bold">
               <span className="relative grid size-9 place-items-center rounded-full bg-gold-500 text-wine-900">

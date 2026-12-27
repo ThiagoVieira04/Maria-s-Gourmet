@@ -4,6 +4,7 @@ import type { StoreState } from "../../shared/types";
 import { useCart } from "../lib/cart";
 import { cn } from "../lib/format";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function StoreHeader({
   state,
@@ -42,7 +43,8 @@ export function StoreHeader({
           </Link>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <ThemeToggle />
           {state ? (
             <span
               className={cn(

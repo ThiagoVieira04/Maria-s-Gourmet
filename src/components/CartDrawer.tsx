@@ -11,11 +11,11 @@ function CartLine({ item }: { item: CartItem }) {
 
   return (
     <li className="flex gap-3.5 py-4">
-      <div className="size-20 shrink-0 overflow-hidden rounded-2xl bg-cream-200">
+      <div className="size-20 shrink-0 overflow-hidden rounded-2xl bg-surface-3">
         {item.imageUrl ? (
           <img src={item.imageUrl} alt="" className="size-full object-cover" loading="lazy" />
         ) : (
-          <div className="grid size-full place-items-center text-wine-500/40">
+          <div className="grid size-full place-items-center text-fg-soft/40">
             <UtensilsCrossed className="size-7" />
           </div>
         )}
@@ -23,50 +23,50 @@ function CartLine({ item }: { item: CartItem }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="font-display text-base leading-snug font-semibold text-wine-900">{item.name}</h3>
+            <h3 className="font-display text-base leading-snug font-semibold text-heading">{item.name}</h3>
             {paidOptions.length > 0 ? (
-              <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-soft">
                 {paidOptions.map((option) => option.name).join(" • ")}
               </p>
             ) : null}
             {item.includes ? (
-              <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-leaf-100 px-2 py-0.5 text-[11px] font-semibold text-leaf-600">
+              <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success">
                 {item.includes}
               </p>
             ) : null}
-            {item.notes ? <p className="mt-1 text-xs text-ink-soft italic">Obs.: {item.notes}</p> : null}
+            {item.notes ? <p className="mt-1 text-xs text-fg-soft italic">Obs.: {item.notes}</p> : null}
           </div>
           <button
             type="button"
             onClick={() => removeItem(item.key)}
             aria-label={`Remover ${item.name}`}
-            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-ink-soft transition-colors hover:bg-red-50 hover:text-red-700"
+            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-fg-soft transition-colors hover:bg-danger-soft hover:text-danger"
           >
             <Trash2 className="size-4" />
           </button>
         </div>
 
         <div className="mt-2.5 flex items-center justify-between gap-2">
-          <div className="inline-flex items-center rounded-full border border-wine-700/15 bg-white">
+          <div className="inline-flex items-center rounded-full border border-line bg-surface">
             <button
               type="button"
               onClick={() => setQuantity(item.key, item.quantity - 1)}
               aria-label="Diminuir quantidade"
-              className="grid size-8 cursor-pointer place-items-center rounded-full text-wine-700 transition-colors hover:bg-wine-700/8"
+              className="grid size-8 cursor-pointer place-items-center rounded-full text-brand-fg transition-colors hover:bg-primary-soft"
             >
               <Minus className="size-3.5" />
             </button>
-            <span className="w-7 text-center text-sm font-bold text-ink">{item.quantity}</span>
+            <span className="w-7 text-center text-sm font-bold text-fg">{item.quantity}</span>
             <button
               type="button"
               onClick={() => setQuantity(item.key, item.quantity + 1)}
               aria-label="Aumentar quantidade"
-              className="grid size-8 cursor-pointer place-items-center rounded-full text-wine-700 transition-colors hover:bg-wine-700/8"
+              className="grid size-8 cursor-pointer place-items-center rounded-full text-brand-fg transition-colors hover:bg-primary-soft"
             >
               <Plus className="size-3.5" />
             </button>
           </div>
-          <p className="text-sm font-bold text-wine-900">{formatBRL(item.unitPriceCents * item.quantity)}</p>
+          <p className="text-sm font-bold text-heading">{formatBRL(item.unitPriceCents * item.quantity)}</p>
         </div>
       </div>
     </li>
@@ -96,21 +96,21 @@ export function CartDrawer({ store }: { store: PublicStoreResponse }) {
         items.length > 0 ? (
           <div className="space-y-3">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-ink-soft">Subtotal</span>
-              <span className="text-lg font-bold text-wine-900">{formatBRL(subtotalCents)}</span>
+              <span className="text-fg-soft">Subtotal</span>
+              <span className="text-lg font-bold text-heading">{formatBRL(subtotalCents)}</span>
             </div>
-            <p className="-mt-1 text-xs text-ink-soft">
+            <p className="-mt-1 text-xs text-fg-soft">
               {store.settings.delivery.enabled
                 ? "Taxa de entrega calculada no checkout conforme o bairro."
                 : "Retirada disponível — sem taxa."}
             </p>
             {closed ? (
-              <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+              <p className="rounded-xl bg-danger-soft px-3 py-2 text-xs font-semibold text-danger">
                 A loja está fechada agora. Você pode voltar quando estivermos abertos para finalizar.
               </p>
             ) : null}
             {belowMin && !closed ? (
-              <p className="rounded-xl bg-gold-100 px-3 py-2 text-xs font-semibold text-gold-700">
+              <p className="rounded-xl bg-accent-soft px-3 py-2 text-xs font-semibold text-accent-strong">
                 Faltam {formatBRL(minOrder - subtotalCents)} para atingir o pedido mínimo de entrega (
                 {formatBRL(minOrder)}). Você também pode escolher retirada no checkout.
               </p>
@@ -118,7 +118,7 @@ export function CartDrawer({ store }: { store: PublicStoreResponse }) {
             <Button size="lg" variant="primary" className="w-full" onClick={goToCheckout} disabled={closed || belowMin}>
               Ir para o checkout
             </Button>
-            <button type="button" onClick={closeCart} className="w-full cursor-pointer py-1 text-sm font-semibold text-ink-soft hover:text-wine-700">
+            <button type="button" onClick={closeCart} className="w-full cursor-pointer py-1 text-sm font-semibold text-fg-soft hover:text-brand-fg">
               Continuar escolhendo
             </button>
           </div>
@@ -127,12 +127,12 @@ export function CartDrawer({ store }: { store: PublicStoreResponse }) {
     >
       {items.length === 0 ? (
         <div className="flex h-full flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-          <div className="grid size-20 place-items-center rounded-full bg-wine-700/8 text-wine-700">
+          <div className="grid size-20 place-items-center rounded-full bg-primary-soft text-brand-fg">
             <ShoppingBag className="size-8" />
           </div>
           <div>
-            <h3 className="font-display text-xl font-semibold text-wine-900">Sua sacola está vazia</h3>
-            <p className="mt-1 max-w-xs text-sm leading-relaxed text-ink-soft">
+            <h3 className="font-display text-xl font-semibold text-heading">Sua sacola está vazia</h3>
+            <p className="mt-1 max-w-xs text-sm leading-relaxed text-fg-soft">
               Escolha sua quentinha favorita por R$ 12,00 — com salada à parte grátis.
             </p>
           </div>
@@ -147,7 +147,7 @@ export function CartDrawer({ store }: { store: PublicStoreResponse }) {
           </Button>
         </div>
       ) : (
-        <ul className={cn("divide-y divide-wine-700/8 px-5 sm:px-6")}>
+        <ul className={cn("divide-y divide-line px-5 sm:px-6")}>
           {items.map((item) => (
             <CartLine key={item.key} item={item} />
           ))}

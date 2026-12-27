@@ -343,11 +343,11 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
   if (hasNoFulfillment) {
     return (
       <div className="mx-auto max-w-lg px-5 py-16 text-center">
-        <h1 className="font-display text-2xl font-semibold text-wine-900">Pedidos temporariamente indisponíveis</h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+        <h1 className="font-display text-2xl font-semibold text-heading">Pedidos temporariamente indisponíveis</h1>
+        <p className="mt-2 text-sm leading-relaxed text-fg-soft">
           A loja não está aceitando entrega nem retirada neste momento. Volte em breve ou fale com a gente.
         </p>
-        <Link to="/cardapio" className="mt-5 inline-block text-sm font-bold text-wine-700 hover:text-gold-600">
+        <Link to="/cardapio" className="mt-5 inline-block text-sm font-bold text-brand-fg hover:text-accent">
           Voltar ao cardápio
         </Link>
       </div>
@@ -359,15 +359,15 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-8 sm:px-6 lg:grid-cols-[1fr_380px] lg:gap-10 lg:px-8 lg:py-10">
         <div className="min-w-0 space-y-6">
           <div>
-            <p className="text-xs font-bold tracking-[0.22em] text-gold-600 uppercase">Checkout</p>
-            <h1 className="mt-1.5 font-display text-3xl font-semibold text-wine-900 sm:text-4xl">Finalizar pedido</h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+            <p className="text-xs font-bold tracking-[0.22em] text-accent uppercase">Checkout</p>
+            <h1 className="mt-1.5 font-display text-3xl font-semibold text-heading sm:text-4xl">Finalizar pedido</h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-fg-soft">
               Falta pouco! Confira seus dados e escolha como quer receber e pagar.
             </p>
           </div>
 
           {!state.isOpen ? (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger">
               <Clock className="mt-0.5 size-4 shrink-0" />
               <p>
                 <strong className="font-bold">Estamos fechados agora.</strong> {state.message}. Você pode adiantar o preenchimento,
@@ -377,8 +377,8 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
           ) : null}
 
           {/* Entrega ou retirada */}
-          <section className="rounded-3xl border border-wine-700/8 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
-            <h2 className="font-display text-xl font-semibold text-wine-900">Como você quer receber?</h2>
+          <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <h2 className="font-display text-xl font-semibold text-heading">Como você quer receber?</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {deliveryEnabled ? (
                 <button
@@ -387,18 +387,18 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                   aria-pressed={isDelivery}
                   className={cn(
                     "flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all",
-                    isDelivery ? "border-wine-700 bg-wine-700/5 shadow-sm" : "border-wine-700/10 hover:border-gold-400",
+                    isDelivery ? "border-primary bg-primary-soft shadow-sm" : "border-line hover:border-gold-400",
                   )}
                 >
-                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", isDelivery ? "bg-wine-700 text-gold-300" : "bg-cream-200 text-wine-700")}>
+                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", isDelivery ? "bg-primary text-gold-300" : "bg-surface-3 text-brand-fg")}>
                     <Bike className="size-5" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-wine-900">Entrega</span>
-                      {isDelivery ? <Check className="size-4 text-wine-700" /> : null}
+                      <span className="text-sm font-bold text-heading">Entrega</span>
+                      {isDelivery ? <Check className="size-4 text-brand-fg" /> : null}
                     </span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
+                    <span className="mt-0.5 block text-xs leading-relaxed text-fg-soft">
                       Receba no conforto do seu lar. Taxa conforme o bairro.
                     </span>
                   </span>
@@ -411,18 +411,18 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                   aria-pressed={!isDelivery}
                   className={cn(
                     "flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all",
-                    !isDelivery ? "border-wine-700 bg-wine-700/5 shadow-sm" : "border-wine-700/10 hover:border-gold-400",
+                    !isDelivery ? "border-primary bg-primary-soft shadow-sm" : "border-line hover:border-gold-400",
                   )}
                 >
-                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", !isDelivery ? "bg-wine-700 text-gold-300" : "bg-cream-200 text-wine-700")}>
+                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", !isDelivery ? "bg-primary text-gold-300" : "bg-surface-3 text-brand-fg")}>
                     <Store className="size-5" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-wine-900">Retirada</span>
-                      {!isDelivery ? <Check className="size-4 text-wine-700" /> : null}
+                      <span className="text-sm font-bold text-heading">Retirada</span>
+                      {!isDelivery ? <Check className="size-4 text-brand-fg" /> : null}
                     </span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
+                    <span className="mt-0.5 block text-xs leading-relaxed text-fg-soft">
                       Sem taxa de entrega. Retire no local combinado com a loja.
                     </span>
                   </span>
@@ -430,16 +430,16 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
               ) : null}
             </div>
             {!isDelivery ? (
-              <div className="mt-4 rounded-2xl bg-cream-100 px-4 py-3 text-sm leading-relaxed text-ink-soft">
-                <p className="font-bold text-wine-900">Retirada: {settings.delivery.pickupAddress}</p>
+              <div className="mt-4 rounded-2xl bg-surface-2 px-4 py-3 text-sm leading-relaxed text-fg-soft">
+                <p className="font-bold text-heading">Retirada: {settings.delivery.pickupAddress}</p>
                 {settings.delivery.pickupInstructions ? <p className="mt-1 text-xs">{settings.delivery.pickupInstructions}</p> : null}
               </div>
             ) : null}
           </section>
 
           {/* Seus dados */}
-          <section className="rounded-3xl border border-wine-700/8 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
-            <h2 className="font-display text-xl font-semibold text-wine-900">Seus dados</h2>
+          <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <h2 className="font-display text-xl font-semibold text-heading">Seus dados</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field label="Nome completo" htmlFor="name" error={errors.name?.message} required className="sm:col-span-2">
                 <Input id="name" autoComplete="name" placeholder="Ex.: Ana Souza" {...register("name")} />
@@ -466,12 +466,12 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
 
           {/* Endereço */}
           {isDelivery ? (
-            <section className="rounded-3xl border border-wine-700/8 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
               <div className="flex items-center gap-2.5">
-                <span className="grid size-9 place-items-center rounded-xl bg-wine-700/8 text-wine-700">
+                <span className="grid size-9 place-items-center rounded-xl bg-primary-soft text-brand-fg">
                   <MapPin className="size-4.5" />
                 </span>
-                <h2 className="font-display text-xl font-semibold text-wine-900">Endereço de entrega</h2>
+                <h2 className="font-display text-xl font-semibold text-heading">Endereço de entrega</h2>
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-6">
                 <Field
@@ -495,12 +495,12 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                         setValue("cep", formatted, { shouldValidate: true });
                         void lookupCep(onlyDigits(formatted));
                       }}
-                      className={cn(cepStatus === "success" && "border-leaf-500/60 pr-9")}
+                      className={cn(cepStatus === "success" && "border-success pr-9")}
                     />
                     {cepStatus === "loading" ? (
-                      <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-gold-600" />
+                      <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-accent" />
                     ) : cepStatus === "success" ? (
-                      <Check className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-leaf-500" />
+                      <Check className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-success" />
                     ) : null}
                   </div>
                 </Field>
@@ -547,14 +547,14 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                   role="status"
                   className={cn(
                     "mt-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold",
-                    cepStatus === "error" ? "bg-amber-50 text-amber-800" : "bg-leaf-100 text-leaf-600",
+                    cepStatus === "error" ? "bg-warning-soft text-warning" : "bg-success-soft text-success",
                   )}
                 >
                   {cepMessage}
                 </p>
               ) : null}
 
-              <div className="mt-5 border-t border-wine-700/8 pt-5">
+              <div className="mt-5 border-t border-line pt-5">
                 <Field
                   label="Bairro / região para a taxa de entrega"
                   htmlFor="zoneId"
@@ -566,7 +566,7 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                     id="zoneId"
                     value={zoneId}
                     onChange={(event) => setValue("zoneId", event.target.value, { shouldValidate: true })}
-                    className="h-11 w-full cursor-pointer rounded-xl border border-wine-700/15 bg-white px-3.5 pr-9 text-[15px] text-ink focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
+                    className="h-11 w-full cursor-pointer rounded-xl border border-line bg-surface px-3.5 pr-9 text-[15px] text-fg focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
                   >
                     <option value="">Selecione seu bairro/região</option>
                     {zones.map((zone) => (
@@ -577,9 +577,9 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                   </select>
                 </Field>
                 {selectedZone ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-2xl bg-cream-100 px-4 py-3 text-sm">
-                    <span className="font-bold text-wine-900">Taxa: {selectedZone.feeCents === 0 ? "grátis" : formatBRL(selectedZone.feeCents)}</span>
-                    <span className="flex items-center gap-1.5 text-ink-soft">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+                    <span className="font-bold text-heading">Taxa: {selectedZone.feeCents === 0 ? "grátis" : formatBRL(selectedZone.feeCents)}</span>
+                    <span className="flex items-center gap-1.5 text-fg-soft">
                       <Clock className="size-4" /> Estimativa de {selectedZone.etaMinMinutes}–{selectedZone.etaMaxMinutes} min
                     </span>
                   </div>
@@ -589,10 +589,10 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
           ) : null}
 
           {/* Pagamento */}
-          <section className="rounded-3xl border border-wine-700/8 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
-            <h2 className="font-display text-xl font-semibold text-wine-900">Forma de pagamento</h2>
+          <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <h2 className="font-display text-xl font-semibold text-heading">Forma de pagamento</h2>
             {hasNoPayment ? (
-              <p className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+              <p className="mt-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
                 Nenhuma forma de pagamento está habilitada agora. Fale com a loja.
               </p>
             ) : (
@@ -613,20 +613,20 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                         }}
                         className={cn(
                           "flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all",
-                          active ? "border-wine-700 bg-wine-700/5 shadow-sm" : "border-wine-700/10 hover:border-gold-400",
+                          active ? "border-primary bg-primary-soft shadow-sm" : "border-line hover:border-gold-400",
                         )}
                       >
-                        <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", active ? "bg-wine-700 text-gold-300" : "bg-cream-200 text-wine-700")}>
+                        <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", active ? "bg-primary text-gold-300" : "bg-surface-3 text-brand-fg")}>
                           <option.icon className="size-5" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-bold text-wine-900">{option.label}</span>
-                            <span className={cn("grid size-5 place-items-center rounded-full border-2", active ? "border-wine-700 bg-wine-700 text-cream-50" : "border-wine-700/25")}>
+                            <span className="text-sm font-bold text-heading">{option.label}</span>
+                            <span className={cn("grid size-5 place-items-center rounded-full border-2", active ? "border-primary bg-primary text-cream-50" : "border-line-strong")}>
                               {active ? <Check className="size-3" strokeWidth={3} /> : null}
                             </span>
                           </span>
-                          <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">{option.description}</span>
+                          <span className="mt-0.5 block text-xs leading-relaxed text-fg-soft">{option.description}</span>
                         </span>
                       </button>
                     );
@@ -634,7 +634,7 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                 </div>
 
                 {paymentMethod === "pix" ? (
-                  <p className="mt-4 rounded-2xl border border-gold-400/40 bg-gold-100/60 px-4 py-3 text-xs leading-relaxed text-gold-700">
+                  <p className="mt-4 rounded-2xl border border-gold-400/40 bg-accent-soft/60 px-4 py-3 text-xs leading-relaxed text-accent-strong">
                     Ao finalizar, você será levado para a tela do pedido com o QR Code e a chave copia-e-cola do PIX no valor exato.
                     A confirmação é feita pela loja depois de conferir o pagamento no app do banco.
                   </p>
@@ -642,7 +642,7 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
 
                 {paymentMethod === "card" ? (
                   <div className="mt-4">
-                    <p className="text-sm font-semibold text-ink">Débito ou crédito?</p>
+                    <p className="text-sm font-semibold text-fg">Débito ou crédito?</p>
                     <div className="mt-2 grid grid-cols-2 gap-2.5">
                       {(
                         [
@@ -658,8 +658,8 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                           className={cn(
                             "h-11 cursor-pointer rounded-xl border-2 text-sm font-bold transition-all",
                             cardType === option.value
-                              ? "border-wine-700 bg-wine-700 text-cream-50"
-                              : "border-wine-700/12 bg-white text-wine-700 hover:border-gold-500",
+                              ? "border-primary bg-primary text-cream-50"
+                              : "border-line bg-surface text-brand-fg hover:border-gold-500",
                           )}
                         >
                           {option.label}
@@ -667,18 +667,18 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                       ))}
                     </div>
                     {errors.cardType?.message ? (
-                      <p role="alert" className="mt-1.5 text-xs font-semibold text-red-700">
+                      <p role="alert" className="mt-1.5 text-xs font-semibold text-danger">
                         {errors.cardType.message}
                       </p>
                     ) : (
-                      <p className="mt-2 text-xs text-ink-soft">O pagamento é feito na maquininha no momento da {isDelivery ? "entrega" : "retirada"}.</p>
+                      <p className="mt-2 text-xs text-fg-soft">O pagamento é feito na maquininha no momento da {isDelivery ? "entrega" : "retirada"}.</p>
                     )}
                   </div>
                 ) : null}
 
                 {paymentMethod === "cash" ? (
                   <div className="mt-4">
-                    <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
+                    <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-fg">
                       <input
                         type="checkbox"
                         checked={needsChange}
@@ -710,7 +710,7 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                         />
                       </Field>
                     ) : (
-                      <p className="mt-2 text-xs text-ink-soft">Sem troco: prepare o valor exato, por favor.</p>
+                      <p className="mt-2 text-xs text-fg-soft">Sem troco: prepare o valor exato, por favor.</p>
                     )}
                   </div>
                 ) : null}
@@ -719,8 +719,8 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
           </section>
 
           {/* Observações */}
-          <section className="rounded-3xl border border-wine-700/8 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
-            <h2 className="font-display text-xl font-semibold text-wine-900">Observações do pedido</h2>
+          <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <h2 className="font-display text-xl font-semibold text-heading">Observações do pedido</h2>
             <Field label="Algum recado para a cozinha ou para a entrega?" htmlFor="notes" error={errors.notes?.message} className="mt-3">
               <Textarea
                 id="notes"
@@ -735,10 +735,10 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
 
         {/* Resumo */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-3xl border border-wine-700/8 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
+          <div className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-display text-xl font-semibold text-wine-900">Resumo do pedido</h2>
-              <Link to="/cardapio" className="text-xs font-bold text-wine-700 hover:text-gold-600">
+              <h2 className="font-display text-xl font-semibold text-heading">Resumo do pedido</h2>
+              <Link to="/cardapio" className="text-xs font-bold text-brand-fg hover:text-accent">
                 Editar cardápio
               </Link>
             </div>
@@ -748,52 +748,52 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
                 const paidOptions = item.options.filter((option) => option.priceCents > 0);
                 return (
                   <li key={item.key} className="flex gap-3">
-                    <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-cream-200">
+                    <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-surface-3">
                       {item.imageUrl ? <img src={item.imageUrl} alt="" className="size-full object-cover" /> : null}
-                      <span className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-wine-700 px-1 text-[11px] leading-5 font-bold text-cream-50">
+                      <span className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] leading-5 font-bold text-cream-50">
                         {item.quantity}×
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm leading-snug font-bold text-wine-900">{item.name}</p>
+                      <p className="text-sm leading-snug font-bold text-heading">{item.name}</p>
                       {paidOptions.length > 0 ? (
-                        <p className="text-xs text-ink-soft">{paidOptions.map((option) => option.name).join(", ")}</p>
+                        <p className="text-xs text-fg-soft">{paidOptions.map((option) => option.name).join(", ")}</p>
                       ) : null}
-                      {item.includes ? <p className="text-[11px] font-semibold text-leaf-600">{item.includes}</p> : null}
-                      {item.notes ? <p className="text-[11px] text-ink-soft italic">Obs.: {item.notes}</p> : null}
+                      {item.includes ? <p className="text-[11px] font-semibold text-success">{item.includes}</p> : null}
+                      {item.notes ? <p className="text-[11px] text-fg-soft italic">Obs.: {item.notes}</p> : null}
                     </div>
-                    <p className="shrink-0 text-sm font-bold text-wine-900">{formatBRL(item.unitPriceCents * item.quantity)}</p>
+                    <p className="shrink-0 text-sm font-bold text-heading">{formatBRL(item.unitPriceCents * item.quantity)}</p>
                   </li>
                 );
               })}
             </ul>
 
-            <div className="mt-4 space-y-2 border-t border-dashed border-wine-700/15 pt-4 text-sm">
-              <div className="flex justify-between text-ink-soft">
+            <div className="mt-4 space-y-2 border-t border-dashed border-line pt-4 text-sm">
+              <div className="flex justify-between text-fg-soft">
                 <span>Subtotal</span>
-                <span className="font-semibold text-ink">{formatBRL(subtotalCents)}</span>
+                <span className="font-semibold text-fg">{formatBRL(subtotalCents)}</span>
               </div>
-              <div className="flex justify-between text-ink-soft">
+              <div className="flex justify-between text-fg-soft">
                 <span>Taxa de entrega</span>
-                <span className="font-semibold text-ink">
+                <span className="font-semibold text-fg">
                   {!isDelivery ? "Retirada" : selectedZone ? (deliveryFee === 0 ? "Grátis" : formatBRL(deliveryFee)) : "a calcular"}
                 </span>
               </div>
-              <div className="flex items-baseline justify-between border-t border-wine-700/10 pt-3">
-                <span className="font-bold text-wine-900">Total</span>
-                <span className="font-display text-2xl font-semibold text-wine-900">{formatBRL(totalCents)}</span>
+              <div className="flex items-baseline justify-between border-t border-line pt-3">
+                <span className="font-bold text-heading">Total</span>
+                <span className="font-display text-2xl font-semibold text-heading">{formatBRL(totalCents)}</span>
               </div>
             </div>
 
             {belowMin && state.isOpen ? (
-              <p className="mt-3 rounded-xl bg-gold-100 px-3.5 py-2.5 text-xs leading-relaxed font-semibold text-gold-700">
+              <p className="mt-3 rounded-xl bg-accent-soft px-3.5 py-2.5 text-xs leading-relaxed font-semibold text-accent-strong">
                 O pedido mínimo para entrega é {formatBRL(minOrder)}. Faltam {formatBRL(minOrder - subtotalCents)} — adicione mais
                 itens ou escolha a retirada.
               </p>
             ) : null}
 
             {!state.isOpen ? (
-              <p className="mt-3 rounded-xl bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed font-semibold text-red-700">
+              <p className="mt-3 rounded-xl bg-danger-soft px-3.5 py-2.5 text-xs leading-relaxed font-semibold text-danger">
                 A loja está fechada agora. {state.message}
               </p>
             ) : null}
@@ -809,24 +809,24 @@ function CheckoutForm({ store }: { store: PublicStoreResponse }) {
               {paymentMethod === "pix" ? "Finalizar e gerar PIX" : "Finalizar pedido"}
             </Button>
 
-            <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-ink-soft">
+            <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-fg-soft">
               <UtensilsCrossed className="mt-0.5 size-3.5 shrink-0" />
               Os valores são conferidos pela loja no momento do pedido. Em breve você receberá o código para acompanhar tudo por aqui.
             </p>
           </div>
 
-          <Link to="/cardapio" className="mt-4 hidden items-center justify-center gap-1.5 text-sm font-bold text-wine-700 hover:text-gold-600 lg:flex">
+          <Link to="/cardapio" className="mt-4 hidden items-center justify-center gap-1.5 text-sm font-bold text-brand-fg hover:text-accent lg:flex">
             ← Continuar escolhendo no cardápio
           </Link>
         </aside>
       </div>
 
       {/* Barra fixa mobile */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-wine-700/10 bg-cream-50/95 px-4 pt-3 pb-4 safe-bottom backdrop-blur-md lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-page/95 px-4 pt-3 pb-4 safe-bottom backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-3">
           <div className="shrink-0 leading-tight">
-            <p className="text-[11px] font-semibold text-ink-soft">Total</p>
-            <p className="font-display text-xl font-semibold text-wine-900">{formatBRL(totalCents)}</p>
+            <p className="text-[11px] font-semibold text-fg-soft">Total</p>
+            <p className="font-display text-xl font-semibold text-heading">{formatBRL(totalCents)}</p>
           </div>
           <Button
             type="submit"
@@ -860,20 +860,20 @@ export function CheckoutPage() {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-dvh bg-cream-50">
+      <div className="min-h-dvh bg-page">
         <StoreHeader state={store.state} showCart={false} backTo="/cardapio" backLabel="Voltar ao cardápio" />
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-5 py-20 text-center">
-          <div className="grid size-20 place-items-center rounded-full bg-wine-700/8 text-wine-700">
+          <div className="grid size-20 place-items-center rounded-full bg-primary-soft text-brand-fg">
             <ShoppingBag className="size-8" />
           </div>
-          <h1 className="font-display text-2xl font-semibold text-wine-900">Sua sacola está vazia</h1>
-          <p className="text-sm leading-relaxed text-ink-soft">
+          <h1 className="font-display text-2xl font-semibold text-heading">Sua sacola está vazia</h1>
+          <p className="text-sm leading-relaxed text-fg-soft">
             Escolha suas quentinhas favoritas no cardápio para montar o pedido. Lembre-se: toda quentinha acompanha salada à parte
             grátis.
           </p>
           <Link
             to="/cardapio"
-            className="mt-2 inline-flex h-12 items-center gap-2 rounded-2xl bg-wine-700 px-6 text-sm font-bold text-cream-50 transition-colors hover:bg-wine-600"
+            className="mt-2 inline-flex h-12 items-center gap-2 rounded-2xl bg-primary px-6 text-sm font-bold text-cream-50 transition-colors hover:bg-primary-hover"
           >
             <UtensilsCrossed className="size-4" /> Ir para o cardápio
           </Link>
@@ -883,7 +883,7 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-cream-50">
+    <div className="min-h-dvh bg-page">
       <StoreHeader state={store.state} showCart={false} backTo="/cardapio" backLabel="Voltar ao cardápio" />
       <CheckoutForm store={store} />
     </div>

@@ -16,6 +16,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react
 import { toast } from "sonner";
 import type { AdminUser } from "../../shared/types";
 import { Logo } from "../components/Logo";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { ErrorState, PageLoader } from "../components/ui";
 import { getAdminBootstrap, getMe, logoutAdmin } from "../lib/api";
 import { cn } from "../lib/format";
@@ -84,7 +85,7 @@ export function AdminGate() {
 
   if (bootstrapQuery.isError || !bootstrapQuery.data) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-cream-100">
+      <div className="grid min-h-dvh place-items-center bg-page">
         <ErrorState
           title="Não conseguimos abrir o painel"
           message="Ocorreu um erro ao carregar os dados da loja. Tente novamente."
@@ -98,7 +99,7 @@ export function AdminGate() {
 
   return (
     <AdminContext.Provider value={{ admin, bootstrap, refreshBootstrap: () => bootstrapQuery.refetch() }}>
-      <div className="min-h-dvh bg-cream-100 lg:pl-64">
+      <div className="min-h-dvh bg-page lg:pl-64">
         {/* Sidebar desktop */}
         <aside className="pattern-wine fixed inset-y-0 left-0 z-40 hidden w-64 flex-col text-cream-100 lg:flex">
           <div className="border-b border-cream-50/10 px-5 py-5">
@@ -134,6 +135,7 @@ export function AdminGate() {
             <p className="truncate text-sm font-bold text-cream-50">{admin.name}</p>
             <p className="truncate text-xs text-cream-100/60">{admin.email}</p>
             <div className="mt-3 grid gap-2">
+              <ThemeToggle showLabel className="h-9 justify-start rounded-xl px-2 hover:bg-cream-50/10" />
               <Link
                 to="/"
                 target="_blank"
@@ -163,15 +165,18 @@ export function AdminGate() {
                 <span className="text-[10px] font-bold tracking-[0.18em] text-gold-300 uppercase">Painel da loja</span>
               </span>
             </Link>
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((open) => !open)}
-              aria-label={mobileNavOpen ? "Fechar menu do painel" : "Abrir menu do painel"}
-              aria-expanded={mobileNavOpen}
-              className="grid size-10 cursor-pointer place-items-center rounded-full bg-cream-50/10 text-cream-50"
-            >
-              {mobileNavOpen ? <X className="size-5" /> : <MenuIcon className="size-5" />}
-            </button>
+            <div className="flex items-center gap-1">
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen((open) => !open)}
+                aria-label={mobileNavOpen ? "Fechar menu do painel" : "Abrir menu do painel"}
+                aria-expanded={mobileNavOpen}
+                className="grid size-10 cursor-pointer place-items-center rounded-full bg-cream-50/10 text-cream-50"
+              >
+                {mobileNavOpen ? <X className="size-5" /> : <MenuIcon className="size-5" />}
+              </button>
+            </div>
           </div>
           {mobileNavOpen ? (
             <div className="border-t border-cream-50/10 px-4 py-3">
@@ -212,7 +217,7 @@ export function AdminGate() {
         {/* Abas fixas mobile (acesso rápido) */}
         <nav
           aria-label="Seções do painel"
-          className="no-scrollbar sticky top-15 z-30 flex gap-1.5 overflow-x-auto border-b border-wine-700/8 bg-cream-50/95 px-4 py-2.5 backdrop-blur-md lg:hidden"
+          className="no-scrollbar sticky top-15 z-30 flex gap-1.5 overflow-x-auto border-b border-line bg-page/95 px-4 py-2.5 backdrop-blur-md lg:hidden"
         >
           {NAV_ITEMS.map((item) => (
             <NavLink
@@ -222,7 +227,7 @@ export function AdminGate() {
               className={({ isActive }) =>
                 cn(
                   "flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors",
-                  isActive ? "border-wine-700 bg-wine-700 text-cream-50" : "border-wine-700/12 bg-white text-wine-700",
+                  isActive ? "border-primary bg-primary text-cream-50" : "border-line bg-surface text-brand-fg",
                 )
               }
             >
@@ -234,7 +239,7 @@ export function AdminGate() {
         {/* Conteúdo */}
         <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
           {bootstrap.settings.demoData ? (
-            <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-gold-400/50 bg-gold-100/70 px-4 py-3 text-xs leading-relaxed text-gold-700 sm:text-[13px]">
+            <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-gold-400/50 bg-accent-soft/70 px-4 py-3 text-xs leading-relaxed text-accent-strong sm:text-[13px]">
               <Info className="mt-0.5 size-4 shrink-0" />
               <p>
                 <strong className="font-bold">Dados de exemplo ativos.</strong> Cardápio, preços e bairros são uma amostra inicial.

@@ -117,47 +117,47 @@ export const WEEKDAYS = [
 export const STATUS_META: Record<OrderStatus, { label: string; tone: string; description: string }> = {
   awaiting_payment: {
     label: "Aguardando pagamento",
-    tone: "bg-gold-100 text-gold-700 ring-gold-300/70",
+    tone: "bg-accent-soft text-accent-strong ring-gold-400/50",
     description: "Estamos aguardando a confirmação do seu PIX.",
   },
   payment_review: {
     label: "Conferindo pagamento",
-    tone: "bg-amber-100 text-amber-800 ring-amber-300/70",
+    tone: "bg-warning-soft text-warning ring-warning-line",
     description: "Você avisou que pagou. A loja está conferindo o PIX no app do banco.",
   },
   received: {
     label: "Pedido recebido",
-    tone: "bg-wine-100 text-wine-700 ring-wine-500/20",
+    tone: "bg-primary-soft text-brand-fg ring-primary/30",
     description: "Recebemos seu pedido e ele já entrou na fila da cozinha.",
   },
   preparing: {
     label: "Em preparo",
-    tone: "bg-orange-100 text-orange-800 ring-orange-300/70",
+    tone: "bg-progress-soft text-progress ring-progress-line",
     description: "Sua quentinha está sendo preparada com carinho.",
   },
   out_for_delivery: {
     label: "Saiu para entrega",
-    tone: "bg-sky-100 text-sky-800 ring-sky-300/70",
+    tone: "bg-info-soft text-info ring-info-line",
     description: "Seu pedido saiu para entrega. Já, já chega aí!",
   },
   ready_for_pickup: {
     label: "Pronto para retirada",
-    tone: "bg-leaf-100 text-leaf-600 ring-leaf-500/30",
+    tone: "bg-success-soft text-success ring-success-line",
     description: "Seu pedido está pronto para retirar no endereço combinado.",
   },
   delivered: {
     label: "Entregue",
-    tone: "bg-leaf-100 text-leaf-600 ring-leaf-500/30",
+    tone: "bg-success-soft text-success ring-success-line",
     description: "Pedido entregue. Bom apetite!",
   },
   picked_up: {
     label: "Retirado",
-    tone: "bg-leaf-100 text-leaf-600 ring-leaf-500/30",
+    tone: "bg-success-soft text-success ring-success-line",
     description: "Pedido retirado. Bom apetite!",
   },
   cancelled: {
     label: "Cancelado",
-    tone: "bg-red-100 text-red-700 ring-red-300/70",
+    tone: "bg-danger-soft text-danger ring-danger-line",
     description: "Este pedido foi cancelado.",
   },
 };

@@ -100,15 +100,15 @@ export function AdminMenuPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-bold tracking-[0.2em] text-gold-600 uppercase">Catálogo</p>
-          <h1 className="mt-0.5 font-display text-3xl font-semibold text-wine-900">Cardápio</h1>
-          <p className="mt-1 text-sm text-ink-soft">
+          <p className="text-xs font-bold tracking-[0.2em] text-accent uppercase">Catálogo</p>
+          <h1 className="mt-0.5 font-display text-3xl font-semibold text-heading">Cardápio</h1>
+          <p className="mt-1 text-sm text-fg-soft">
             {products.length} {products.length === 1 ? "produto cadastrado" : "produtos cadastrados"} em {categories.length}{" "}
             {categories.length === 1 ? "categoria" : "categorias"}. As alterações valem para os próximos pedidos.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="bg-white" onClick={() => setCategoryModal({ open: true, category: null })}>
+          <Button variant="outline" className="bg-surface" onClick={() => setCategoryModal({ open: true, category: null })}>
             <FolderPlus className="size-4" /> Nova categoria
           </Button>
           <Button onClick={() => setProductModal({ open: true, product: null })} disabled={categories.length === 0}>
@@ -118,7 +118,7 @@ export function AdminMenuPage() {
       </div>
 
       {/* Abas */}
-      <div className="mt-5 inline-flex rounded-2xl border border-wine-700/10 bg-white p-1 shadow-sm">
+      <div className="mt-5 inline-flex rounded-2xl border border-line bg-surface p-1 shadow-sm">
         {(
           [
             { value: "products", label: `Produtos (${products.length})` },
@@ -131,7 +131,7 @@ export function AdminMenuPage() {
             onClick={() => setTab(item.value)}
             className={cn(
               "cursor-pointer rounded-xl px-4 py-2 text-sm font-bold transition-colors",
-              tab === item.value ? "bg-wine-700 text-cream-50 shadow-sm" : "text-wine-700 hover:bg-wine-700/8",
+              tab === item.value ? "bg-primary text-cream-50 shadow-sm" : "text-brand-fg hover:bg-primary-soft",
             )}
           >
             {item.label}
@@ -143,21 +143,21 @@ export function AdminMenuPage() {
         <>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-soft/60" aria-hidden />
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-soft/60" aria-hidden />
               <input
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Buscar produto por nome ou descrição"
                 aria-label="Buscar produto"
-                className="h-11 w-full rounded-2xl border border-wine-700/12 bg-white pr-9 pl-10 text-sm text-ink placeholder:text-ink-soft/55 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
+                className="h-11 w-full rounded-2xl border border-line bg-surface pr-9 pl-10 text-sm text-fg placeholder:text-fg-soft/55 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
               />
               {search ? (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
                   aria-label="Limpar busca"
-                  className="absolute top-1/2 right-2.5 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-wine-700/8"
+                  className="absolute top-1/2 right-2.5 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-soft hover:bg-primary-soft"
                 >
                   <X className="size-4" />
                 </button>
@@ -167,7 +167,7 @@ export function AdminMenuPage() {
               value={categoryFilter}
               onChange={(event) => setCategoryFilter(event.target.value)}
               aria-label="Filtrar por categoria"
-              className="h-11 cursor-pointer rounded-2xl border border-wine-700/12 bg-white px-3.5 pr-8 text-sm font-semibold text-ink focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none sm:w-56"
+              className="h-11 cursor-pointer rounded-2xl border border-line bg-surface px-3.5 pr-8 text-sm font-semibold text-fg focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none sm:w-56"
             >
               <option value="all">Todas as categorias</option>
               {categories.map((category) => (
@@ -179,14 +179,14 @@ export function AdminMenuPage() {
           </div>
 
           {visibleProductCount === 0 ? (
-            <div className="mt-5 flex flex-col items-center gap-3 rounded-3xl border border-dashed border-wine-700/20 bg-white px-6 py-14 text-center">
-              <div className="grid size-14 place-items-center rounded-full bg-wine-700/8 text-wine-700">
+            <div className="mt-5 flex flex-col items-center gap-3 rounded-3xl border border-dashed border-line-strong bg-surface px-6 py-14 text-center">
+              <div className="grid size-14 place-items-center rounded-full bg-primary-soft text-brand-fg">
                 <UtensilsCrossed className="size-6" />
               </div>
-              <h2 className="font-display text-xl font-semibold text-wine-900">
+              <h2 className="font-display text-xl font-semibold text-heading">
                 {products.length === 0 ? "Seu cardápio está vazio" : "Nenhum produto encontrado"}
               </h2>
-              <p className="max-w-sm text-sm leading-relaxed text-ink-soft">
+              <p className="max-w-sm text-sm leading-relaxed text-fg-soft">
                 {products.length === 0
                   ? "Crie a primeira categoria e adicione os produtos que você vende."
                   : "Ajuste a busca ou o filtro de categoria para ver outros produtos."}
@@ -212,23 +212,23 @@ export function AdminMenuPage() {
               {productsByCategory.map(({ category, products: list }) => (
                 <section key={category.id}>
                   <div className="flex items-center gap-2">
-                    <h2 className="font-display text-xl font-semibold text-wine-900">{category.name}</h2>
-                    <span className="rounded-full bg-wine-700/8 px-2 py-0.5 text-[11px] font-bold text-wine-700">{list.length}</span>
+                    <h2 className="font-display text-xl font-semibold text-heading">{category.name}</h2>
+                    <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-bold text-brand-fg">{list.length}</span>
                     {!category.active ? (
-                      <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[11px] font-bold text-ink-soft">Categoria oculta</span>
+                      <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[11px] font-bold text-fg-soft">Categoria oculta</span>
                     ) : null}
                   </div>
                   <ul className="mt-3 space-y-3">
                     {list.map((product) => {
                       const toggling = toggleMutation.isPending && toggleMutation.variables?.product.id === product.id;
                       return (
-                        <li key={product.id} className="rounded-2xl border border-wine-700/8 bg-white p-3.5 shadow-[var(--shadow-card)] sm:p-4">
+                        <li key={product.id} className="rounded-2xl border border-line bg-surface p-3.5 shadow-[var(--shadow-card)] sm:p-4">
                           <div className="flex gap-3.5">
-                            <div className="size-17 shrink-0 overflow-hidden rounded-xl bg-cream-200 sm:size-20">
+                            <div className="size-17 shrink-0 overflow-hidden rounded-xl bg-surface-3 sm:size-20">
                               {product.imageUrl ? (
                                 <img src={product.imageUrl} alt="" className="size-full object-cover" loading="lazy" />
                               ) : (
-                                <div className="grid size-full place-items-center font-display text-xl font-semibold text-wine-700/35">
+                                <div className="grid size-full place-items-center font-display text-xl font-semibold text-brand-fg/35">
                                   {product.name.slice(0, 1)}
                                 </div>
                               )}
@@ -236,26 +236,26 @@ export function AdminMenuPage() {
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                                 <div className="min-w-0">
-                                  <h3 className="font-display text-base leading-snug font-semibold text-wine-900 sm:text-lg">{product.name}</h3>
+                                  <h3 className="font-display text-base leading-snug font-semibold text-heading sm:text-lg">{product.name}</h3>
                                   <div className="mt-1 flex flex-wrap gap-1.5">
                                     {product.featured ? (
-                                      <span className="inline-flex items-center gap-1 rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-bold text-gold-700">
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent-strong">
                                         <Star className="size-3" /> Destaque
                                       </span>
                                     ) : null}
                                     {product.promoPriceCents !== null && product.promoPriceCents < product.priceCents ? (
-                                      <span className="rounded-full bg-wine-700 px-2 py-0.5 text-[10px] font-bold text-cream-50">Promoção</span>
+                                      <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-cream-50">Promoção</span>
                                     ) : null}
                                     {!product.available ? (
-                                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">Esgotado / indisponível</span>
+                                      <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-bold text-danger">Esgotado / indisponível</span>
                                     ) : null}
                                     {!product.active ? (
-                                      <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-bold text-ink-soft">
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-bold text-fg-soft">
                                         <EyeOff className="size-3" /> Oculto no cardápio
                                       </span>
                                     ) : null}
                                     {product.optionGroups.length > 0 ? (
-                                      <span className="rounded-full bg-cream-200 px-2 py-0.5 text-[10px] font-bold text-ink-soft">
+                                      <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[10px] font-bold text-fg-soft">
                                         {product.optionGroups.length} {product.optionGroups.length === 1 ? "grupo de opções" : "grupos de opções"}
                                       </span>
                                     ) : null}
@@ -263,24 +263,24 @@ export function AdminMenuPage() {
                                 </div>
                                 <div className="shrink-0 text-right">
                                   {product.promoPriceCents !== null && product.promoPriceCents < product.priceCents ? (
-                                    <p className="text-[11px] text-ink-soft line-through">{formatBRL(product.priceCents)}</p>
+                                    <p className="text-[11px] text-fg-soft line-through">{formatBRL(product.priceCents)}</p>
                                   ) : null}
-                                  <p className="text-base font-extrabold text-wine-900">{formatBRL(product.promoPriceCents ?? product.priceCents)}</p>
+                                  <p className="text-base font-extrabold text-heading">{formatBRL(product.promoPriceCents ?? product.priceCents)}</p>
                                 </div>
                               </div>
-                              {product.description ? <p className="mt-1.5 line-clamp-1 text-xs text-ink-soft">{product.description}</p> : null}
-                              {product.includes ? <p className="mt-1 line-clamp-1 text-[11px] font-semibold text-leaf-600">{product.includes}</p> : null}
+                              {product.description ? <p className="mt-1.5 line-clamp-1 text-xs text-fg-soft">{product.description}</p> : null}
+                              {product.includes ? <p className="mt-1 line-clamp-1 text-[11px] font-semibold text-success">{product.includes}</p> : null}
                             </div>
                           </div>
 
-                          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-dashed border-wine-700/10 pt-3">
+                          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-dashed border-line pt-3">
                             <button
                               type="button"
                               disabled={toggling}
                               onClick={() => toggleMutation.mutate({ product, patch: { available: !product.available } })}
                               className={cn(
                                 "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-60",
-                                product.available ? "bg-leaf-100 text-leaf-600 hover:bg-leaf-100/70" : "bg-red-100 text-red-700 hover:bg-red-100/70",
+                                product.available ? "bg-success-soft text-success hover:bg-success-soft/70" : "bg-danger-soft text-danger hover:bg-danger-soft/70",
                               )}
                             >
                               {product.available ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
@@ -290,7 +290,7 @@ export function AdminMenuPage() {
                               type="button"
                               disabled={toggling}
                               onClick={() => toggleMutation.mutate({ product, patch: { active: !product.active } })}
-                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-cream-200 px-3 py-1.5 text-xs font-bold text-wine-700 transition-colors hover:bg-cream-300 disabled:cursor-wait disabled:opacity-60"
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1.5 text-xs font-bold text-brand-fg transition-colors hover:bg-surface-3 disabled:cursor-wait disabled:opacity-60"
                             >
                               {product.active ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
                               {product.active ? "Exibido" : "Oculto"}
@@ -301,7 +301,7 @@ export function AdminMenuPage() {
                               onClick={() => toggleMutation.mutate({ product, patch: { featured: !product.featured } })}
                               className={cn(
                                 "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-60",
-                                product.featured ? "bg-gold-100 text-gold-700 hover:bg-gold-100/70" : "bg-cream-200 text-wine-700 hover:bg-cream-300",
+                                product.featured ? "bg-accent-soft text-accent-strong hover:bg-accent-soft/70" : "bg-surface-3 text-brand-fg hover:bg-surface-3",
                               )}
                             >
                               <Star className="size-3.5" /> {product.featured ? "Em destaque" : "Destacar"}
@@ -310,7 +310,7 @@ export function AdminMenuPage() {
                               <button
                                 type="button"
                                 onClick={() => setProductModal({ open: true, product })}
-                                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-wine-700/15 bg-white px-3 text-xs font-bold text-wine-700 transition-colors hover:bg-wine-700 hover:text-cream-50"
+                                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-brand-fg transition-colors hover:bg-primary hover:text-cream-50"
                               >
                                 <Pencil className="size-3.5" /> Editar
                               </button>
@@ -318,7 +318,7 @@ export function AdminMenuPage() {
                                 type="button"
                                 onClick={() => setDeleteTarget({ kind: "product", id: product.id, name: product.name })}
                                 aria-label={`Excluir ${product.name}`}
-                                className="grid size-9 cursor-pointer place-items-center rounded-xl border border-red-200 bg-white text-red-700 transition-colors hover:bg-red-600 hover:text-white"
+                                className="grid size-9 cursor-pointer place-items-center rounded-xl border border-danger-line bg-surface text-danger transition-colors hover:bg-red-600 hover:text-white"
                               >
                                 <Trash2 className="size-3.5" />
                               </button>
@@ -342,29 +342,29 @@ export function AdminMenuPage() {
               {categories.map((category) => {
                 const count = products.filter((product) => product.categoryId === category.id).length;
                 return (
-                  <li key={category.id} className="flex flex-col rounded-2xl border border-wine-700/8 bg-white p-4 shadow-[var(--shadow-card)]">
+                  <li key={category.id} className="flex flex-col rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="font-display text-lg leading-tight font-semibold text-wine-900">{category.name}</h3>
-                        <p className="mt-0.5 text-[11px] font-semibold text-ink-soft">/{category.slug} • ordem {category.sortOrder}</p>
+                        <h3 className="font-display text-lg leading-tight font-semibold text-heading">{category.name}</h3>
+                        <p className="mt-0.5 text-[11px] font-semibold text-fg-soft">/{category.slug} • ordem {category.sortOrder}</p>
                       </div>
                       <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
                         {category.active ? (
-                          <span className="rounded-full bg-leaf-100 px-2 py-0.5 text-[10px] font-bold text-leaf-600">Visível</span>
+                          <span className="rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-bold text-success">Visível</span>
                         ) : (
-                          <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-bold text-ink-soft">Oculta</span>
+                          <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-bold text-fg-soft">Oculta</span>
                         )}
                       </div>
                     </div>
-                    {category.description ? <p className="mt-2 text-sm leading-relaxed text-ink-soft">{category.description}</p> : null}
-                    <p className="mt-2 text-xs font-bold text-wine-700">
+                    {category.description ? <p className="mt-2 text-sm leading-relaxed text-fg-soft">{category.description}</p> : null}
+                    <p className="mt-2 text-xs font-bold text-brand-fg">
                       {count} {count === 1 ? "produto" : "produtos"}
                     </p>
-                    <div className="mt-3 flex items-center gap-2 border-t border-dashed border-wine-700/10 pt-3">
+                    <div className="mt-3 flex items-center gap-2 border-t border-dashed border-line pt-3">
                       <button
                         type="button"
                         onClick={() => setCategoryModal({ open: true, category })}
-                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-wine-700/15 bg-white px-3 text-xs font-bold text-wine-700 transition-colors hover:bg-wine-700 hover:text-cream-50"
+                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-brand-fg transition-colors hover:bg-primary hover:text-cream-50"
                       >
                         <Pencil className="size-3.5" /> Editar
                       </button>
@@ -373,11 +373,11 @@ export function AdminMenuPage() {
                         disabled={count > 0}
                         title={count > 0 ? "Mova ou exclua os produtos antes de remover a categoria." : "Excluir categoria"}
                         onClick={() => setDeleteTarget({ kind: "category", id: category.id, name: category.name })}
-                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-xs font-bold text-red-700 transition-colors hover:bg-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-red-700"
+                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-danger-line bg-surface px-3 text-xs font-bold text-danger transition-colors hover:bg-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface disabled:hover:text-danger"
                       >
                         <Trash2 className="size-3.5" /> Excluir
                       </button>
-                      {count > 0 ? <span className="text-[11px] text-ink-soft">Possui produtos</span> : null}
+                      {count > 0 ? <span className="text-[11px] text-fg-soft">Possui produtos</span> : null}
                     </div>
                   </li>
                 );
@@ -423,8 +423,8 @@ export function AdminMenuPage() {
           </div>
         }
       >
-        <div className="px-5 py-5 text-sm text-ink-soft">
-          Você está prestes a excluir <strong className="font-bold text-wine-900">{deleteTarget?.name}</strong>. Essa ação não pode ser
+        <div className="px-5 py-5 text-sm text-fg-soft">
+          Você está prestes a excluir <strong className="font-bold text-heading">{deleteTarget?.name}</strong>. Essa ação não pode ser
           desfeita.
         </div>
       </Modal>

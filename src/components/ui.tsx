@@ -16,12 +16,12 @@ type ButtonVariant = "primary" | "gold" | "outline" | "ghost" | "danger" | "soft
 type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-wine-700 text-cream-50 hover:bg-wine-600 active:bg-wine-800 shadow-sm",
+  primary: "bg-primary text-cream-50 hover:bg-primary-hover active:bg-primary-active shadow-sm",
   gold: "bg-gold-500 text-wine-900 hover:bg-gold-400 active:bg-gold-600 shadow-sm font-bold",
-  outline: "border border-wine-700/25 bg-white/70 text-wine-700 hover:bg-wine-700 hover:text-cream-50",
-  ghost: "text-ink hover:bg-wine-700/8",
+  outline: "border border-line-strong bg-surface/70 text-brand-fg hover:bg-primary hover:text-cream-50",
+  ghost: "text-fg hover:bg-primary-soft",
   danger: "bg-red-600 text-white hover:bg-red-700",
-  soft: "bg-wine-700/8 text-wine-700 hover:bg-wine-700/15",
+  soft: "bg-primary-soft text-brand-fg hover:bg-primary-soft-hover",
   success: "bg-leaf-500 text-white hover:bg-leaf-600",
 };
 
@@ -83,25 +83,25 @@ export function Field({
   return (
     <div className={cn("space-y-1.5", className)}>
       {label ? (
-        <label htmlFor={htmlFor} className="block text-sm font-semibold text-ink">
+        <label htmlFor={htmlFor} className="block text-sm font-semibold text-fg">
           {label}
-          {required ? <span className="text-wine-600"> *</span> : null}
+          {required ? <span className="text-brand-fg"> *</span> : null}
         </label>
       ) : null}
       {children}
       {error ? (
-        <p role="alert" className="text-xs font-semibold text-red-700">
+        <p role="alert" className="text-xs font-semibold text-danger">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs leading-relaxed text-ink-soft">{hint}</p>
+        <p className="text-xs leading-relaxed text-fg-soft">{hint}</p>
       ) : null}
     </div>
   );
 }
 
 const fieldBase =
-  "w-full rounded-xl border border-wine-700/15 bg-white px-3.5 text-[15px] text-ink placeholder:text-ink-soft/55 shadow-[inset_0_1px_2px_rgb(42_7_11/0.04)] transition-colors focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none disabled:cursor-not-allowed disabled:bg-cream-100 disabled:text-ink-soft";
+  "w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] text-fg placeholder:text-fg-soft/55 shadow-[inset_0_1px_2px_rgb(42_7_11/0.04)] transition-colors focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-fg-soft";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...props },
@@ -146,8 +146,8 @@ export function Toggle({
   return (
     <label className={cn("flex cursor-pointer items-start justify-between gap-4", disabled && "cursor-not-allowed opacity-60")}>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-ink">{label}</span>
-        {description ? <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">{description}</span> : null}
+        <span className="block text-sm font-semibold text-fg">{label}</span>
+        {description ? <span className="mt-0.5 block text-xs leading-relaxed text-fg-soft">{description}</span> : null}
       </span>
       <button
         type="button"
@@ -158,12 +158,12 @@ export function Toggle({
         onClick={() => onChange(!checked)}
         className={cn(
           "relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors",
-          checked ? "bg-leaf-500" : "bg-wine-700/20",
+          checked ? "bg-leaf-500" : "bg-primary-soft-hover",
         )}
       >
         <span
           className={cn(
-            "inline-block size-5 transform rounded-full bg-white shadow-sm transition-transform",
+            "inline-block size-5 transform rounded-full bg-surface shadow-sm transition-transform",
             checked ? "translate-x-[22px]" : "translate-x-0.5",
           )}
         />
@@ -179,7 +179,7 @@ export function Badge({ children, className }: { children: ReactNode; className?
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] leading-none font-bold tracking-wide ring-1 ring-inset",
-        className ?? "bg-cream-200 text-ink-soft ring-wine-700/10",
+        className ?? "bg-surface-3 text-fg-soft ring-line",
       )}
     >
       {children}
@@ -217,27 +217,27 @@ export function Modal({
           <Dialog.Overlay className="fixed inset-0 z-50 bg-wine-950/55 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
           <Dialog.Content
             aria-describedby={description ? undefined : undefined}
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-full flex-col bg-cream-50 shadow-2xl outline-none data-[state=open]:animate-[slide-in-right_0.28s_cubic-bezier(0.22,1,0.36,1)] sm:max-w-xl"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-full flex-col bg-surface shadow-2xl outline-none data-[state=open]:animate-[slide-in-right_0.28s_cubic-bezier(0.22,1,0.36,1)] sm:max-w-xl"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-wine-700/10 px-5 py-4 sm:px-6">
+            <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
               <div className="min-w-0">
-                <Dialog.Title className="font-display text-xl font-semibold text-wine-900">{title}</Dialog.Title>
+                <Dialog.Title className="font-display text-xl font-semibold text-heading">{title}</Dialog.Title>
                 {description ? (
-                  <Dialog.Description className="mt-0.5 text-sm text-ink-soft">{description}</Dialog.Description>
+                  <Dialog.Description className="mt-0.5 text-sm text-fg-soft">{description}</Dialog.Description>
                 ) : null}
               </div>
               <Dialog.Close asChild>
                 <button
                   type="button"
                   aria-label="Fechar"
-                  className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-wine-700/8 text-wine-700 transition-colors hover:bg-wine-700/15"
+                  className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-primary-soft text-brand-fg transition-colors hover:bg-primary-soft-hover"
                 >
                   <X className="size-5" />
                 </button>
               </Dialog.Close>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-            {footer ? <div className="border-t border-wine-700/10 bg-cream-50 px-5 py-4 sm:px-6">{footer}</div> : null}
+            {footer ? <div className="border-t border-line bg-surface px-5 py-4 sm:px-6">{footer}</div> : null}
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -250,28 +250,28 @@ export function Modal({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-wine-950/55 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
         <Dialog.Content
           className={cn(
-            "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-cream-50 shadow-2xl outline-none data-[state=open]:animate-slide-up sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[90dvh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl",
+            "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-surface shadow-2xl outline-none data-[state=open]:animate-slide-up sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[90dvh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl",
             maxWidth,
           )}
           {...(description ? {} : { "aria-describedby": undefined })}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-wine-700/10 px-5 py-4">
+          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div className="min-w-0">
-              <Dialog.Title className="font-display text-xl font-semibold text-wine-900">{title}</Dialog.Title>
-              {description ? <Dialog.Description className="mt-0.5 text-sm text-ink-soft">{description}</Dialog.Description> : null}
+              <Dialog.Title className="font-display text-xl font-semibold text-heading">{title}</Dialog.Title>
+              {description ? <Dialog.Description className="mt-0.5 text-sm text-fg-soft">{description}</Dialog.Description> : null}
             </div>
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label="Fechar"
-                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-wine-700/8 text-wine-700 transition-colors hover:bg-wine-700/15"
+                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-primary-soft text-brand-fg transition-colors hover:bg-primary-soft-hover"
               >
                 <X className="size-5" />
               </button>
             </Dialog.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-          {footer ? <div className="border-t border-wine-700/10 bg-cream-50 px-5 py-4 safe-bottom">{footer}</div> : null}
+          {footer ? <div className="border-t border-line bg-surface px-5 py-4 safe-bottom">{footer}</div> : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -281,12 +281,12 @@ export function Modal({
 /* ------------------------------- Utilitários ------------------------------ */
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cn("size-5 animate-spin text-gold-500", className)} aria-hidden />;
+  return <Loader2 className={cn("size-5 animate-spin text-accent", className)} aria-hidden />;
 }
 
 export function PageLoader({ label = "Carregando..." }: { label?: string }) {
   return (
-    <div className="flex min-h-[50dvh] flex-col items-center justify-center gap-3 text-ink-soft">
+    <div className="flex min-h-[50dvh] flex-col items-center justify-center gap-3 text-fg-soft">
       <Spinner className="size-7" />
       <p className="text-sm font-medium">{label}</p>
     </div>
@@ -296,9 +296,9 @@ export function PageLoader({ label = "Carregando..." }: { label?: string }) {
 export function ErrorState({ title, message, onRetry }: { title?: string; message: string; onRetry?: () => void }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-16 text-center">
-      <div className="grid size-12 place-items-center rounded-2xl bg-wine-700/10 text-2xl">😕</div>
-      <h2 className="font-display text-xl font-semibold text-wine-900">{title ?? "Algo saiu do forno errado"}</h2>
-      <p className="text-sm leading-relaxed text-ink-soft">{message}</p>
+      <div className="grid size-12 place-items-center rounded-2xl bg-primary-soft text-2xl">😕</div>
+      <h2 className="font-display text-xl font-semibold text-heading">{title ?? "Algo saiu do forno errado"}</h2>
+      <p className="text-sm leading-relaxed text-fg-soft">{message}</p>
       {onRetry ? (
         <Button variant="outline" onClick={onRetry} className="mt-2">
           Tentar novamente
@@ -324,10 +324,10 @@ export function SectionTitle({
   return (
     <div className={cn(align === "center" && "mx-auto text-center", className)}>
       {eyebrow ? (
-        <p className="mb-2 text-xs font-bold tracking-[0.22em] text-gold-600 uppercase">{eyebrow}</p>
+        <p className="mb-2 text-xs font-bold tracking-[0.22em] text-accent uppercase">{eyebrow}</p>
       ) : null}
-      <h2 className="text-balance font-display text-3xl font-semibold text-wine-900 sm:text-4xl">{title}</h2>
-      {description ? <p className="mt-3 max-w-2xl text-pretty text-[15px] leading-relaxed text-ink-soft">{description}</p> : null}
+      <h2 className="text-balance font-display text-3xl font-semibold text-heading sm:text-4xl">{title}</h2>
+      {description ? <p className="mt-3 max-w-2xl text-pretty text-[15px] leading-relaxed text-fg-soft">{description}</p> : null}
     </div>
   );
 }

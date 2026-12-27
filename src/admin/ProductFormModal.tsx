@@ -269,8 +269,8 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
         </div>
 
         {priceCents > 0 ? (
-          <p className="rounded-xl bg-cream-100 px-3.5 py-2.5 text-xs text-ink-soft">
-            Preço selecionado: <strong className="font-bold text-wine-900">{formatBRL(promoPriceCents !== null && promoPriceCents < priceCents ? promoPriceCents : priceCents)}</strong>
+          <p className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-xs text-fg-soft">
+            Preço selecionado: <strong className="font-bold text-heading">{formatBRL(promoPriceCents !== null && promoPriceCents < priceCents ? promoPriceCents : priceCents)}</strong>
             {promoPriceCents !== null && promoPriceCents < priceCents ? (
               <>
                 {" "}
@@ -282,10 +282,10 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
         ) : null}
 
         {/* Imagem */}
-        <div className="rounded-2xl border border-wine-700/10 bg-white p-4">
-          <p className="text-sm font-semibold text-ink">Foto do produto</p>
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <p className="text-sm font-semibold text-fg">Foto do produto</p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row">
-            <div className="relative size-28 shrink-0 overflow-hidden rounded-2xl border border-wine-700/10 bg-cream-200">
+            <div className="relative size-28 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-3">
               {imageUrl ? (
                 <>
                   <img src={imageUrl} alt="Prévia da imagem do produto" className="size-full object-cover" />
@@ -299,7 +299,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                   </button>
                 </>
               ) : (
-                <div className="grid size-full place-items-center text-wine-700/35">
+                <div className="grid size-full place-items-center text-brand-fg/35">
                   <ImagePlus className="size-8" />
                 </div>
               )}
@@ -319,7 +319,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                     onClick={() => setImageTab(tab.value)}
                     className={cn(
                       "cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors",
-                      imageTab === tab.value ? "bg-wine-700 text-cream-50" : "bg-cream-200 text-wine-700 hover:bg-gold-100",
+                      imageTab === tab.value ? "bg-primary text-cream-50" : "bg-surface-3 text-brand-fg hover:bg-accent-soft",
                     )}
                   >
                     {tab.label}
@@ -332,19 +332,19 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                   <input ref={fileInputRef} id="product-image-file" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => void handleFile(event.target.files?.[0])} />
                   <label
                     htmlFor="product-image-file"
-                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-wine-700/25 bg-cream-50 px-4 text-sm font-bold text-wine-700 transition-colors hover:border-gold-500 hover:bg-gold-100/50"
+                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line-strong bg-page px-4 text-sm font-bold text-brand-fg transition-colors hover:border-gold-500 hover:bg-accent-soft/50"
                   >
                     {uploading ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
                     {uploading ? "Enviando..." : "Escolher arquivo"}
                   </label>
-                  <p className="mt-1.5 text-xs text-ink-soft">JPG, PNG ou WebP, até 5 MB. A imagem fica salva no servidor da loja.</p>
+                  <p className="mt-1.5 text-xs text-fg-soft">JPG, PNG ou WebP, até 5 MB. A imagem fica salva no servidor da loja.</p>
                 </div>
               ) : null}
 
               {imageTab === "url" ? (
                 <div className="mt-3">
                   <Input value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="https://... ou /images/arquivo.jpg" aria-label="URL da imagem" />
-                  <p className="mt-1.5 text-xs text-ink-soft">Aceita links http(s) ou caminhos internos como /images/quentinha-frango.jpg.</p>
+                  <p className="mt-1.5 text-xs text-fg-soft">Aceita links http(s) ou caminhos internos como /images/quentinha-frango.jpg.</p>
                 </div>
               ) : null}
 
@@ -371,20 +371,20 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
         </div>
 
         {/* Disponibilidade */}
-        <div className="grid gap-4 rounded-2xl border border-wine-700/10 bg-white p-4 sm:grid-cols-3">
+        <div className="grid gap-4 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-3">
           <Toggle checked={active} onChange={setActive} label="Exibir no cardápio" description="Se desligado, o produto fica oculto para os clientes." />
           <Toggle checked={available} onChange={setAvailable} label="Disponível para pedidos" description="Se desligado, aparece como esgotado/indisponível." />
           <Toggle checked={featured} onChange={setFeatured} label="Destaque na página inicial" description="Aparece na seção “queridinhos da casa”." />
         </div>
 
         {/* Opções */}
-        <div className="rounded-2xl border border-wine-700/10 bg-white p-4">
+        <div className="rounded-2xl border border-line bg-surface p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Layers className="size-4 text-wine-700" /> Grupos de opções e adicionais
+              <p className="flex items-center gap-2 text-sm font-semibold text-fg">
+                <Layers className="size-4 text-brand-fg" /> Grupos de opções e adicionais
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+              <p className="mt-1 text-xs leading-relaxed text-fg-soft">
                 Opcional. Use para adicionais pagos (ex.: bacon, ovo) ou escolhas obrigatórias (ex.: sabor da bebida). A salada grátis já está em
                 “Itens inclusos” e não precisa ser cadastrada aqui.
               </p>
@@ -395,19 +395,19 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
           </div>
 
           {groups.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-dashed border-wine-700/15 px-4 py-4 text-center text-xs text-ink-soft">
+            <p className="mt-4 rounded-xl border border-dashed border-line px-4 py-4 text-center text-xs text-fg-soft">
               Nenhum grupo de opções. O cliente só poderá escolher quantidade e escrever observações.
             </p>
           ) : (
             <div className="mt-4 space-y-4">
               {groups.map((group, groupIndex) => (
-                <div key={group.key} className="rounded-2xl border border-wine-700/10 bg-cream-50 p-3.5">
+                <div key={group.key} className="rounded-2xl border border-line bg-page p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold tracking-wider text-gold-600 uppercase">Grupo {groupIndex + 1}</p>
+                    <p className="text-xs font-bold tracking-wider text-accent uppercase">Grupo {groupIndex + 1}</p>
                     <button
                       type="button"
                       onClick={() => removeGroup(group.key)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-danger hover:bg-danger-soft"
                     >
                       <Trash2 className="size-3.5" /> Remover grupo
                     </button>
@@ -438,13 +438,13 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
 
                   <div className="mt-3 space-y-2">
                     {group.options.map((option, optionIndex) => (
-                      <div key={option.key} className="flex flex-wrap items-end gap-2 rounded-xl border border-wine-700/8 bg-white p-2.5 sm:flex-nowrap">
+                      <div key={option.key} className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface p-2.5 sm:flex-nowrap">
                         <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-                          <label className="mb-1 block text-[11px] font-semibold text-ink-soft">Opção {optionIndex + 1}</label>
+                          <label className="mb-1 block text-[11px] font-semibold text-fg-soft">Opção {optionIndex + 1}</label>
                           <Input value={option.name} onChange={(event) => updateOption(group.key, option.key, { name: event.target.value })} maxLength={50} placeholder="Ex.: Bacon" className="h-10" />
                         </div>
                         <div className="w-28 shrink-0">
-                          <label className="mb-1 block text-[11px] font-semibold text-ink-soft">Preço (R$)</label>
+                          <label className="mb-1 block text-[11px] font-semibold text-fg-soft">Preço (R$)</label>
                           <Input
                             inputMode="decimal"
                             value={option.price}
@@ -453,7 +453,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                             className="h-10"
                           />
                         </div>
-                        <label className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs font-semibold text-ink-soft">
+                        <label className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs font-semibold text-fg-soft">
                           <input type="checkbox" checked={option.active} onChange={(event) => updateOption(group.key, option.key, { active: event.target.checked })} className="size-4 cursor-pointer accent-[var(--color-wine-700)]" />
                           Ativo
                         </label>
@@ -462,14 +462,14 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
                           onClick={() => removeOption(group.key, option.key)}
                           aria-label={`Remover opção ${optionIndex + 1}`}
                           disabled={group.options.length <= 1}
-                          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-ink-soft transition-colors hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-35"
+                          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-fg-soft transition-colors hover:bg-danger-soft hover:text-danger disabled:cursor-not-allowed disabled:opacity-35"
                         >
                           <X className="size-4" />
                         </button>
                       </div>
                     ))}
                   </div>
-                  <button type="button" onClick={() => addOption(group.key)} className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-wine-700 hover:text-gold-600">
+                  <button type="button" onClick={() => addOption(group.key)} className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-brand-fg hover:text-accent">
                     <Plus className="size-3.5" /> Adicionar opção
                   </button>
                 </div>
@@ -479,7 +479,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
         </div>
       </div>
 
-      <div className="sticky bottom-0 flex items-center justify-end gap-2.5 border-t border-wine-700/10 bg-cream-50/95 px-5 py-4 backdrop-blur-sm sm:px-6">
+      <div className="sticky bottom-0 flex items-center justify-end gap-2.5 border-t border-line bg-surface/95 px-5 py-4 backdrop-blur-sm sm:px-6">
         <Button type="button" variant="outline" onClick={onClose} disabled={saving || uploading}>
           Cancelar
         </Button>

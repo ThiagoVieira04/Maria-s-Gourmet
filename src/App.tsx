@@ -34,7 +34,7 @@ export default function App() {
       <ScrollToTop />
       <Suspense
         fallback={
-          <div className="min-h-dvh bg-cream-50">
+          <div className="min-h-dvh bg-page">
             <PageLoader label="Carregando..." />
           </div>
         }

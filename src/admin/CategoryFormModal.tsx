@@ -48,12 +48,12 @@ function CategoryForm({ category, onClose, onSaved }: { category: CategoryDto | 
           <Field label="Ordem de exibição" htmlFor="category-order" hint="Menor aparece primeiro.">
             <Input id="category-order" type="number" min={0} max={999} value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} />
           </Field>
-          <div className="rounded-xl border border-wine-700/10 bg-white px-3.5 py-3">
+          <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
             <Toggle checked={active} onChange={setActive} label="Categoria visível" description="Se desligada, some do cardápio junto com os produtos." />
           </div>
         </div>
       </div>
-      <div className="sticky bottom-0 flex items-center justify-end gap-2.5 border-t border-wine-700/10 bg-cream-50/95 px-5 py-4 backdrop-blur-sm sm:px-6">
+      <div className="sticky bottom-0 flex items-center justify-end gap-2.5 border-t border-line bg-surface/95 px-5 py-4 backdrop-blur-sm sm:px-6">
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
           Cancelar
         </Button>
