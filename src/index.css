@@ -241,6 +241,19 @@
   }
 }
 
+/* VLibras: fica abaixo de modais/sacola (z-50), some no painel e no modo impressão.
+   O posicionamento do botão e do jogador é ajustado no shadow DOM em VlibrasWidget.tsx. */
+#vlibras-access-wrapper,
+#vlibras-app-root {
+  position: relative !important;
+  z-index: 45 !important;
+}
+
+body.mg-vlibras-oculto #vlibras-access-wrapper,
+body.mg-vlibras-oculto #vlibras-app-root {
+  display: none !important;
+}
+
 /* Toasts do Sonner com as cores semânticas do tema (contraste AA) e fechamento com área de toque maior. */
 html [data-sonner-toaster][data-sonner-theme] {
   --normal-bg: var(--color-surface);
@@ -337,7 +350,9 @@ html [data-sonner-toast] [data-close-button]::after {
   body {
     background: #fff !important;
   }
-  .no-print {
+  .no-print,
+  #vlibras-access-wrapper,
+  #vlibras-app-root {
     display: none !important;
   }
 }

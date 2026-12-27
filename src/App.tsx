@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AdminGate } from "./admin/AdminGate";
 import { PageLoader } from "./components/ui";
+import { VlibrasWidget } from "./components/VlibrasWidget";
 import { HomePage } from "./pages/HomePage";
 import { MenuPage } from "./pages/MenuPage";
 
@@ -60,6 +61,7 @@ export default function App() {
   return (
     <>
       <RouteEffects />
+      <VlibrasWidget />
       <Suspense
         fallback={
           <div className="min-h-dvh bg-page">
