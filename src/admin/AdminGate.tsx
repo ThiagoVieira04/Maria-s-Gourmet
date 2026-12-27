@@ -216,7 +216,7 @@ export function AdminGate() {
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
-                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold text-cream-100/80"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold text-cream-100/90"
                 >
                   <LogOut className="size-3.5" /> Sair
                 </button>

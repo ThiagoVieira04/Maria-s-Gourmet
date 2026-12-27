@@ -40,7 +40,7 @@ export function ProductCard({ product, onSelect }: { product: ProductDto; onSele
   return (
     <article
       className={cn(
-        "group relative flex gap-3.5 rounded-3xl border border-line bg-surface p-3 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-gold-400/60 hover:shadow-[var(--shadow-soft)] sm:gap-4 sm:p-4",
+        "group relative flex min-w-0 gap-3.5 rounded-3xl border border-line bg-surface p-3 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-gold-400/60 hover:shadow-[var(--shadow-soft)] sm:gap-4 sm:p-4",
         !product.available && "opacity-80",
       )}
     >
@@ -72,9 +72,9 @@ export function ProductCard({ product, onSelect }: { product: ProductDto; onSele
         <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-fg-soft">{product.description}</p>
 
         {product.includes ? (
-          <p className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[11px] leading-tight font-semibold text-success">
+          <p className="mt-2 flex max-w-full items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[11px] leading-tight font-semibold text-success">
             <Salad className="size-3.5 shrink-0" aria-hidden />
-            <span className="line-clamp-1">{product.includes}</span>
+            <span className="min-w-0 truncate">{product.includes}</span>
           </p>
         ) : null}
 
@@ -84,7 +84,7 @@ export function ProductCard({ product, onSelect }: { product: ProductDto; onSele
           </p>
         ) : null}
 
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-2 pt-3">
           <div className="leading-tight">
             {hasPromo ? (
               <p className="text-xs text-fg-soft line-through">{formatBRL(product.priceCents)}</p>
@@ -97,7 +97,7 @@ export function ProductCard({ product, onSelect }: { product: ProductDto; onSele
             variant={product.available ? "primary" : "soft"}
             onClick={() => onSelect(product)}
             aria-label={product.available ? `Adicionar ${product.name} à sacola` : `${product.name} indisponível`}
-            className="rounded-full"
+            className="w-full rounded-full min-[400px]:w-auto"
           >
             {product.available ? (
               <>

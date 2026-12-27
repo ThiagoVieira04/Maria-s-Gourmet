@@ -339,7 +339,7 @@ export function AdminMenuPage() {
           {categories.length === 0 ? (
             <ErrorState title="Nenhuma categoria" message="Crie uma categoria para começar a montar o cardápio." />
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {categories.map((category) => {
                 const count = products.filter((product) => product.categoryId === category.id).length;
                 return (

@@ -90,7 +90,7 @@ export function AdminOrdersPage() {
 
       {/* Filtros */}
       <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-0.5">
+        <div className="no-scrollbar -mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 py-0.5">
           {GROUPS.map((item) => {
             const active = group === item.value;
             const count =
@@ -128,7 +128,7 @@ export function AdminOrdersPage() {
           })}
         </div>
 
-        <div className="relative lg:w-72">
+        <div className="relative shrink-0 lg:w-72">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-soft/60" aria-hidden />
           <input
             type="search"

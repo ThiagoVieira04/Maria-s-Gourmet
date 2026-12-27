@@ -198,7 +198,7 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-9 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {highlights.map((product) => (
             <FeaturedCard key={product.id} product={product} onSelect={setSelectedProduct} />
           ))}
@@ -229,7 +229,7 @@ export function HomePage() {
             title="Como funciona"
             description="Do link à sua mesa em três passos. Sem aplicativo para instalar, sem cadastro complicado."
           />
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
             {STEPS.map((step, index) => (
               <div key={step.title} className="relative rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
                 <span className="absolute top-5 right-5 font-display text-4xl leading-none font-semibold text-gold-600">

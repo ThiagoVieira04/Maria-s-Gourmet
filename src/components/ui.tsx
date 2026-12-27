@@ -5,6 +5,8 @@ import {
   forwardRef,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
   type AriaAttributes,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
@@ -241,6 +243,34 @@ export function Badge({ children, className }: { children: ReactNode; className?
 
 /* ---------------------------------- Modal --------------------------------- */
 
+/**
+ * Devolve o foco ao elemento que abriu o diálogo quando ele fecha.
+ * Radix só restaura o foco sozinho quando existe um `Dialog.Trigger`; como os
+ * modais do app são abertos por botões comuns, fazemos isso manualmente.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useFocusReturn(active: boolean) {
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  // useLayoutEffect roda antes dos efeitos passivos do Radix (que focam o diálogo),
+  // então o elemento ativo neste ponto ainda é o botão que abriu o modal.
+  useLayoutEffect(() => {
+    if (!active) return;
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      const opener = openerRef.current;
+      openerRef.current = null;
+      if (!opener) return;
+      window.requestAnimationFrame(() => {
+        if (!opener.isConnected) return;
+        // Se outro diálogo abriu em seguida, não rouba o foco dele.
+        if (document.querySelector('[role="dialog"]')) return;
+        opener.focus({ preventScroll: true });
+      });
+    };
+  }, [active]);
+}
+
 export function Modal({
   open,
   onOpenChange,
@@ -261,6 +291,7 @@ export function Modal({
   side?: "center" | "right";
 }) {
   const maxWidth = { sm: "sm:max-w-md", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-4xl" }[size];
+  useFocusReturn(open);
 
   if (side === "right") {
     return (

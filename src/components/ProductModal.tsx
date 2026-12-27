@@ -6,7 +6,7 @@ import type { OptionGroupDto, ProductDto } from "../../shared/types";
 import { announce } from "../lib/announce";
 import { useCart } from "../lib/cart";
 import { cn, formatBRL } from "../lib/format";
-import { Button } from "./ui";
+import { Button, useFocusReturn } from "./ui";
 
 const MAX_NOTE = 160;
 
@@ -34,6 +34,7 @@ export function ProductModal({
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState("");
+  useFocusReturn(true);
 
   const basePrice = product ? (product.promoPriceCents ?? product.priceCents) : 0;
   const hasPromo = product ? product.promoPriceCents !== null && product.promoPriceCents < product.priceCents : false;
@@ -144,7 +145,7 @@ export function ProductModal({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-wine-950/60 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
         <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[93dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-surface shadow-2xl outline-none data-[state=open]:animate-slide-up sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[90dvh] sm:max-w-xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
           <div className="relative shrink-0">
-            <div className="aspect-[16/9] max-h-60 w-full overflow-hidden bg-surface-3">
+            <div className="aspect-[16/9] max-h-44 w-full overflow-hidden bg-surface-3 sm:max-h-60 [@media(max-height:520px)]:max-h-28">
               {product.imageUrl ? (
                 <img src={product.imageUrl} alt={product.name} className="size-full object-cover" />
               ) : (
@@ -327,9 +328,9 @@ export function ProductModal({
                 Este item está indisponível hoje. Escolha outro sabor do cardápio.
               </p>
             ) : null}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col gap-2.5 min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-3">
               <div
-                className="inline-flex h-12 shrink-0 items-center rounded-full border border-line bg-surface"
+                className="inline-flex h-12 shrink-0 items-center self-start rounded-full border border-line bg-surface min-[360px]:self-auto"
                 role="group"
                 aria-label={`Quantidade de ${product.name}`}
               >
@@ -355,7 +356,13 @@ export function ProductModal({
                   <Plus className="size-4" />
                 </button>
               </div>
-              <Button size="lg" variant="gold" className="h-12 flex-1" onClick={handleAdd} disabled={!canAdd}>
+              <Button
+                size="lg"
+                variant="gold"
+                className="h-12 w-full min-w-0 min-[360px]:w-auto min-[360px]:flex-1"
+                onClick={handleAdd}
+                disabled={!canAdd}
+              >
                 <ShoppingBag className="size-5" />
                 {!product.available ? "Indisponível" : !storeOpen ? "Loja fechada" : groupsSatisfied ? `Adicionar • ${formatBRL(unitPrice * quantity)}` : "Escolha as opções"}
               </Button>

@@ -21,7 +21,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import type { OrderDto, OrderStatus } from "../../shared/types";
-import { Button, Spinner, Textarea } from "../components/ui";
+import { Button, Spinner, Textarea, useFocusReturn } from "../components/ui";
 import { ApiError, getAdminOrder, updateOrderPayment, updateOrderStatus } from "../lib/api";
 import {
   cn,
@@ -550,6 +550,7 @@ function OrderBody({ orderId }: { orderId: number }) {
 }
 
 export function OrderDrawer({ orderId, onClose }: { orderId: number | null; onClose: () => void }) {
+  useFocusReturn(orderId !== null);
   return (
     <Dialog.Root open={orderId !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
       <Dialog.Portal>

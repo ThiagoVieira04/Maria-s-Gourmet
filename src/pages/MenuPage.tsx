@@ -186,7 +186,7 @@ export function MenuPage() {
             <h2 className="font-display text-2xl font-semibold text-heading">
               Resultados para “{search}” <span className="font-sans text-base font-medium text-fg-soft">({filteredProducts.length})</span>
             </h2>
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
               {filteredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
               ))}
@@ -207,7 +207,7 @@ export function MenuPage() {
                       {products.length} {products.length === 1 ? "item" : "itens"}
                     </span>
                   </div>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {products.map((product) => (
                       <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
                     ))}
