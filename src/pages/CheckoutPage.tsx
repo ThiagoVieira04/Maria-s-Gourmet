@@ -94,7 +94,9 @@ interface SavedCustomer {
 
 function readSavedCustomer(): SavedCustomer {
   try {
-    const raw = window.localStorage.getItem(CUSTOMER_STORAGE_KEY);
+    // Dados antigos gravados em localStorage são descartados (privacidade em dispositivos compartilhados).
+    window.localStorage.removeItem(CUSTOMER_STORAGE_KEY);
+    const raw = window.sessionStorage.getItem(CUSTOMER_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as SavedCustomer) : {};
   } catch {
     return {};
@@ -103,6 +105,7 @@ function readSavedCustomer(): SavedCustomer {
 
 function saveCustomer(values: CheckoutFormValues) {
   try {
+    // Mantém o preenchimento apenas durante a sessão/aba atual (some ao fechar o navegador).
     const data: SavedCustomer = {
       name: values.name,
       phone: values.phone,
@@ -113,12 +116,11 @@ function saveCustomer(values: CheckoutFormValues) {
       neighborhoodName: values.neighborhoodName,
       city: values.city,
       state: values.state,
-      reference: values.reference,
       zoneId: values.zoneId,
     };
-    window.localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(data));
+    window.sessionStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(data));
   } catch {
-    // Sem armazenamento local — sem problema.
+    // Sem armazenamento — sem problema.
   }
 }
 

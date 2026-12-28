@@ -89,8 +89,10 @@ export function ProductCard({ product, onSelect }: { product: ProductDto; onSele
             {hasPromo ? (
               <p className="text-xs text-fg-soft line-through">{formatBRL(product.priceCents)}</p>
             ) : null}
-            <p className="text-lg font-extrabold tracking-tight text-heading">{formatBRL(basePrice)}</p>
-            {hasRequiredOptions ? <p className="text-[11px] text-fg-soft">a partir de</p> : null}
+            <p className="inline-flex items-center rounded-xl bg-accent-soft px-2.5 py-1 font-display text-xl font-bold tracking-tight text-heading ring-1 ring-gold-400/45 transition-transform duration-200 group-hover:scale-105">
+              {formatBRL(basePrice)}
+            </p>
+            {hasRequiredOptions ? <p className="mt-0.5 text-[11px] text-fg-soft">a partir de</p> : null}
           </div>
           <Button
             size="sm"
@@ -139,7 +141,9 @@ export function FeaturedCard({ product, onSelect }: { product: ProductDto; onSel
           </p>
         ) : null}
         <div className="mt-4 flex items-center justify-between gap-3 pt-1">
-          <p className="text-xl font-extrabold tracking-tight text-heading">{formatBRL(basePrice)}</p>
+          <p className="price-pill-pulse inline-flex items-center rounded-xl bg-accent-soft px-3 py-1 font-display text-2xl font-bold tracking-tight text-heading ring-1 ring-gold-400/50">
+            {formatBRL(basePrice)}
+          </p>
           <Button
             size="sm"
             variant="primary"

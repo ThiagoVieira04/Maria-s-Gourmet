@@ -14,7 +14,7 @@ A aplicação roda como **site estático (Vite) + função serverless Express** 
 2. Vercel → projeto → **Settings → Environment Variables** (Production):
    - `DATABASE_URL` = connection string do pooler com a senha atual do banco (**tipo Secret**).
    - `ADMIN_EMAIL` = e-mail do admin.
-   - `ADMIN_PASSWORD` = senha forte do admin (usada só quando não existe admin no banco).
+   - `ADMIN_PASSWORD` = senha forte do admin, obrigatória (mínimo 12 caracteres, com letras e números; usada só quando não existe admin no banco).
 3. Faça o deploy (push na `main` ou **Redeploy**).
 4. Testes de fumaça:
    - `GET /api/health` → `{ "ok": true }`
@@ -39,7 +39,7 @@ As variáveis `SUPABASE_URL` e `SUPABASE_ANON_KEY` não são usadas pelo código
 | `npm run build` | typecheck + build web + build servidor local |
 | `npm start` | servidor Node local de produção (`dist-server/index.js`) |
 | `npm test` | 28 testes com PostgreSQL em memória (`pg-mem`) |
-| `npm run seed:reset` | apaga e recria dados de demonstração (não usar em produção) |
+| `npm run seed:reset` | apaga e recria dados de demonstração; só roda com banco local (bloqueado em produção e em banco remoto sem `ALLOW_DEMO_RESET=1`) |
 
 ## Rollback
 

@@ -25,7 +25,9 @@ type ApiResult<T> = { status: number; body: T; headers: Headers };
 
 async function api<T = unknown>(pathname: string, init: RequestInit = {}): Promise<ApiResult<T>> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
   const response = await fetch(`${baseUrl}${pathname}`, { ...init, headers });
   const text = await response.text();
   let body: unknown = null;
@@ -55,7 +57,7 @@ async function setManualStatus(status: StoreSettings["manualStatus"]): Promise<v
 }
 
 function quentinha(): ProductDto {
-  const product = store.products.find((item) => item.name === "Quentinha Acebolada");
+  const product = store.products.find((item) => item.name === "Quentinha de Carne Assada");
   if (!product) throw new Error("Quentinha de exemplo não encontrada no seed.");
   return product;
 }
@@ -168,8 +170,44 @@ describe("cabeçalhos de segurança", () => {
     const response = await api("/api/health");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
     expect(PRODUCTION_CSP).toContain("connect-src 'self' https://viacep.com.br");
-    expect(PRODUCTION_CSP).toContain("script-src 'self'");
+    expect(PRODUCTION_CSP).toContain("script-src 'self' https://vlibras.gov.br");
+    expect(PRODUCTION_CSP).toContain("frame-ancestors 'none'");
+  });
+
+  it("não permite cache compartilhado em respostas de autenticação e pedidos", async () => {
+    const me = await api("/api/auth/me");
+    expect(me.status).toBe(401);
+    expect(me.headers.get("cache-control")).toBe("no-store");
+    const order = await api("/api/orders/token-inexistente");
+    expect(order.status).toBe(404);
+    expect(order.headers.get("cache-control")).toBe("no-store");
+  });
+});
+
+describe("upload de imagens", () => {
+  it("rejeita arquivo cujo conteúdo não corresponde ao tipo declarado", async () => {
+    const form = new FormData();
+    form.append("file", new Blob(["isto não é uma imagem"], { type: "image/png" }), "falso.png");
+    const response = await api("/api/admin/uploads", { method: "POST", headers: adminHeaders(), body: form });
+    expect(response.status).toBe(400);
+    expect((response.body as { code: string }).code).toBe("INVALID_FILE_TYPE");
+  });
+
+  it("aceita PNG válido e serve com tipo correto e cache imutável", async () => {
+    const pngBytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    const form = new FormData();
+    form.append("file", new Blob([pngBytes], { type: "image/png" }), "ok.png");
+    const response = await api<{ url?: string }>("/api/admin/uploads", { method: "POST", headers: adminHeaders(), body: form });
+    expect(response.status).toBe(201);
+    expect(response.body.url).toMatch(/^\/uploads\/.+\.png$/);
+
+    const served = await fetch(`${baseUrl}${response.body.url}`);
+    expect(served.status).toBe(200);
+    expect(served.headers.get("content-type")).toBe("image/png");
+    expect(served.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(served.headers.get("cache-control")).toContain("immutable");
   });
 });
 
@@ -396,7 +434,7 @@ describe("loja fechada, pedido mínimo e opções", () => {
         description: "Quentinha com adicionais opcionais.",
         priceCents: 1200,
         promoPriceCents: null,
-        imageUrl: "/images/quentinha-acebolada.jpg",
+        imageUrl: "/images/quentinha-carne-assada.jpg",
         includes: "Acompanha salada à parte, grátis",
         active: true,
         available: true,
@@ -507,5 +545,53 @@ describe("resumo do painel", () => {
     expect(summary.body.ordersToday).toBeGreaterThanOrEqual(3);
     expect(summary.body.recentOrders.length).toBeGreaterThan(0);
     expect(summary.body.paidRevenueTodayCents).toBeGreaterThan(0);
+  });
+});
+
+describe("validações de segurança adicionais", () => {
+  it("rejeita imagem de produto com URL http (não segura)", async () => {
+    const bootstrap = await api<AdminBootstrapResponse>("/api/admin/bootstrap", { headers: adminHeaders() });
+    const category = bootstrap.body.categories[0];
+    const response = await api("/api/admin/products", {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({
+        categoryId: category.id,
+        name: "Produto URL insegura",
+        description: "Teste",
+        priceCents: 1000,
+        promoPriceCents: null,
+        imageUrl: "http://exemplo.com/imagem.jpg",
+        includes: "",
+        active: true,
+        available: true,
+        featured: false,
+        sortOrder: 0,
+        optionGroups: [],
+      }),
+    });
+    expect(response.status).toBe(422);
+  });
+
+  it("expira o link público do pedido após o prazo de validade", async () => {
+    await setManualStatus("open");
+    const created = await api<{ token: string }>("/api/orders", {
+      method: "POST",
+      body: JSON.stringify(
+        deliveryOrder({
+          fulfillment: "pickup",
+          zoneId: null,
+          address: null,
+          paymentMethod: "cash",
+          items: [{ productId: quentinha().id, quantity: 1, notes: "", optionIds: [] }],
+        }),
+      ),
+    });
+    expect(created.status).toBe(201);
+    const expiredAt = new Date(Date.now() - 91 * 24 * 60 * 60 * 1000).toISOString();
+    await db.run("UPDATE orders SET created_at = ? WHERE public_token = ?", [expiredAt, created.body.token]);
+
+    const expired = await api(`/api/orders/${created.body.token}`);
+    expect(expired.status).toBe(404);
   });
 });

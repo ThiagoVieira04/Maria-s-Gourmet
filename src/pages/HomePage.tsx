@@ -83,23 +83,38 @@ export function HomePage() {
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-4">
-              <div className="flex items-baseline gap-2 rounded-2xl border border-gold-400/30 bg-wine-950/40 px-4 py-2.5">
-                <span className="text-xs font-semibold tracking-wide text-gold-300 uppercase">Quentinha completa</span>
-                <span className="font-display text-3xl font-semibold text-gold-400">R$ 12</span>
-                <span className="text-sm text-cream-100/70">tamanho único</span>
+              <div className="price-spotlight inline-flex items-center gap-4 rounded-3xl border border-gold-300/60 bg-gradient-to-br from-gold-500 via-gold-400 to-gold-500 px-5 py-3.5 text-wine-950 shadow-xl">
+                <span className="price-shimmer" aria-hidden />
+                <div className="relative flex items-baseline gap-0.5">
+                  <span className="text-sm font-extrabold tracking-tight text-wine-900">R$</span>
+                  <span className="font-display text-4xl leading-none font-bold tracking-tight text-wine-950 sm:text-5xl">
+                    12
+                  </span>
+                  <span className="font-display text-xl leading-none font-bold text-wine-900">,00</span>
+                </div>
+                <div className="relative border-l border-wine-950/20 pl-4 leading-tight">
+                  <span className="inline-block rounded-full bg-wine-900 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-gold-300 uppercase">
+                    Preço único
+                  </span>
+                  <p className="mt-1 text-sm font-extrabold text-wine-950">Quentinha completa</p>
+                  <p className="text-xs font-semibold text-wine-900/85">+ salada à parte grátis</p>
+                </div>
               </div>
             </div>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 to="/cardapio"
-                className="inline-flex h-13 items-center justify-center gap-2 rounded-2xl bg-gold-500 px-7 text-base font-extrabold text-wine-900 shadow-[0_12px_30px_-12px_rgb(210_154_53/0.8)] transition-all hover:-translate-y-0.5 hover:bg-gold-400"
+                className="cta-hero-pulse group inline-flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-gold-400 via-gold-500 to-gold-400 px-8 text-[17px] font-extrabold text-wine-950 ring-2 ring-gold-300/80 transition-all hover:-translate-y-0.5 hover:from-gold-300 hover:to-gold-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold-300"
               >
-                <UtensilsCrossed className="size-5" /> Ver cardápio e pedir
+                <span className="price-shimmer" aria-hidden />
+                <UtensilsCrossed className="relative size-5 shrink-0 transition-transform duration-200 group-hover:rotate-[-8deg]" />
+                <span className="relative">Ver cardápio e pedir</span>
+                <ArrowRight className="cta-arrow-nudge relative size-5 shrink-0" />
               </Link>
               <a
                 href="#como-funciona"
-                className="inline-flex h-13 items-center justify-center gap-2 rounded-2xl border border-cream-50/25 px-6 text-base font-semibold text-cream-50 transition-colors hover:bg-cream-50/10"
+                className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-cream-50/25 px-6 text-base font-semibold text-cream-50 transition-colors hover:bg-cream-50/10"
               >
                 Como funciona <ArrowRight className="size-4" />
               </a>
@@ -204,16 +219,24 @@ export function HomePage() {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-3xl border border-gold-400/40 bg-gradient-to-r from-accent-soft to-surface-2 px-6 py-6 sm:flex-row sm:px-8">
-          <div>
-            <p className="font-display text-xl font-semibold text-heading">Quentinha completa por R$ 12,00</p>
-            <p className="mt-1 text-sm text-fg-soft">
-              Tamanho único, com arroz, feijão, carne, acompanhamento e salada à parte grátis.
-            </p>
+        <div className="mt-10 flex flex-col items-center justify-between gap-5 rounded-3xl border border-gold-400/50 bg-gradient-to-r from-accent-soft via-surface-2 to-accent-soft/60 px-6 py-6 shadow-[var(--shadow-card)] sm:flex-row sm:px-8">
+          <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+            <div className="price-spotlight flex shrink-0 items-baseline gap-0.5 rounded-2xl bg-wine-900 px-4 py-3 text-gold-300">
+              <span className="price-shimmer" aria-hidden />
+              <span className="relative text-xs font-extrabold">R$</span>
+              <span className="relative font-display text-3xl leading-none font-bold text-gold-400">12</span>
+              <span className="relative font-display text-base leading-none font-bold text-gold-300">,00</span>
+            </div>
+            <div>
+              <p className="font-display text-xl font-semibold text-heading">Quentinha completa por apenas R$ 12,00</p>
+              <p className="mt-1 text-sm text-fg-soft">
+                Tamanho único, com arroz, feijão, carne, acompanhamento e salada à parte grátis.
+              </p>
+            </div>
           </div>
           <Link
             to="/cardapio"
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-primary px-6 text-sm font-bold text-cream-50 shadow-sm transition-colors hover:bg-primary-hover"
+            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-primary px-6 text-sm font-bold text-cream-50 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-primary-hover"
           >
             Escolher minha quentinha <ArrowRight className="size-4" />
           </Link>

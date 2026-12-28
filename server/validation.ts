@@ -84,8 +84,8 @@ const imageUrlSchema = z.preprocess(
     .trim()
     .max(600, "URL de imagem muito longa.")
     .refine(
-      (value) => /^(https?:\/\/|\/(images|uploads)\/).+/.test(value),
-      "Use uma imagem enviada ou uma URL http(s) válida.",
+      (value) => /^(https:\/\/|\/(images|uploads)\/).+/.test(value),
+      "Use uma imagem enviada ou uma URL https válida.",
     )
     .nullable(),
 );

@@ -15,7 +15,7 @@ function noteChipsFor(product: ProductDto): string[] {
   if (/salada/i.test(product.includes)) chips.push("Sem salada");
   if (/acebolada/i.test(product.name)) chips.push("Sem cebola");
   if (/refrigerante/i.test(product.name)) chips.push("Cola", "Guaraná", "Laranja");
-  if (/^combo/i.test(product.name)) chips.push("Quentinha acebolada", "Quentinha de frango");
+  if (/^combo/i.test(product.name)) chips.push("Quentinha de carne assada", "Quentinha de frango empanado");
   return chips;
 }
 

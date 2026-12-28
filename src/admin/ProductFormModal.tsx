@@ -7,11 +7,11 @@ import { ApiError, createProduct, updateProduct, uploadProductImage, type Option
 import { centsToInput, cn, createId, formatBRL, parseCurrencyToCents } from "../lib/format";
 
 const EXAMPLE_IMAGES: Array<{ label: string; url: string }> = [
-  { label: "Quentinha acebolada", url: "/images/quentinha-acebolada.jpg" },
-  { label: "Quentinha de frango", url: "/images/quentinha-frango.jpg" },
-  { label: "Quentinha de costela", url: "/images/quentinha-costela.jpg" },
-  { label: "Quentinha à parmegiana", url: "/images/quentinha-parmegiana.jpg" },
-  { label: "Quentinha vegetariana", url: "/images/quentinha-vegetariana.jpg" },
+  { label: "Quentinha de carne assada", url: "/images/quentinha-carne-assada.jpg" },
+  { label: "Quentinha de frango empanado", url: "/images/quentinha-frango-empanado.jpg" },
+  { label: "Quentinha de costelinha suína", url: "/images/quentinha-costelinha-suina.jpg" },
+  { label: "Quentinha de costela com batata", url: "/images/quentinha-costela-com-batata.jpg" },
+  { label: "Quentinha com feijão mexicano", url: "/images/quentinha-feijao-mexicano.jpg" },
   { label: "Combo", url: "/images/combo.jpg" },
   { label: "Porção de batata", url: "/images/porcao-batata.jpg" },
   { label: "Porção de mandioca", url: "/images/porcao-mandioca.jpg" },

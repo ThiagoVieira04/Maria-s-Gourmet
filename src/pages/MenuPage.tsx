@@ -76,14 +76,29 @@ export function MenuPage() {
       <section className="pattern-wine relative overflow-hidden text-cream-50">
         <div className="pattern-dots pointer-events-none absolute inset-0 opacity-30" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-5 py-9 sm:px-6 lg:px-8 lg:py-11">
-          <p className="text-xs font-bold tracking-[0.22em] text-gold-300 uppercase">Cardápio</p>
-          <h1 className="mt-2 text-balance font-display text-3xl font-semibold sm:text-4xl lg:text-[2.6rem]">
-            O que vai deixar o seu dia mais gostoso hoje?
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cream-100 sm:text-base">
-            Quentinhas caseiras de tamanho único por <strong className="text-gold-300">R$ 12,00</strong>, sempre com salada à parte
-            grátis. Escolha os seus favoritos e monte a sacola.
-          </p>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-bold tracking-[0.22em] text-gold-300 uppercase">Cardápio</p>
+              <h1 className="mt-2 text-balance font-display text-3xl font-semibold sm:text-4xl lg:text-[2.6rem]">
+                O que vai deixar o seu dia mais gostoso hoje?
+              </h1>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cream-100 sm:text-base">
+                Quentinhas caseiras de tamanho único, sempre com salada à parte grátis. Escolha os seus favoritos e monte a sacola.
+              </p>
+            </div>
+            <div className="price-spotlight inline-flex w-fit shrink-0 items-center gap-3 rounded-3xl border border-gold-300/60 bg-gradient-to-br from-gold-500 via-gold-400 to-gold-500 px-5 py-3 text-wine-950 shadow-xl">
+              <span className="price-shimmer" aria-hidden />
+              <div className="relative flex items-baseline gap-0.5">
+                <span className="text-xs font-extrabold text-wine-900">R$</span>
+                <span className="font-display text-4xl leading-none font-bold text-wine-950">12</span>
+                <span className="font-display text-lg leading-none font-bold text-wine-900">,00</span>
+              </div>
+              <div className="relative border-l border-wine-950/20 pl-3 leading-tight">
+                <p className="text-[10px] font-extrabold tracking-wider text-wine-900 uppercase">Tamanho único</p>
+                <p className="text-xs font-extrabold text-wine-950">+ Salada grátis</p>
+              </div>
+            </div>
+          </div>
           <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
             <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5", state.isOpen ? "bg-leaf-500/25 text-emerald-100" : "bg-red-500/25 text-red-100")}>
               <span className={cn("size-1.5 rounded-full", state.isOpen ? "bg-emerald-300" : "bg-red-300")} />
@@ -124,7 +139,7 @@ export function MenuPage() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar no cardápio: acebolada, frango, suco..."
+              placeholder="Buscar no cardápio: carne, frango, costela, suco..."
               aria-label="Buscar no cardápio"
               className="h-11 w-full rounded-2xl border border-line bg-surface pr-12 pl-11 text-[15px] text-fg placeholder:text-fg-soft/85 focus:border-gold-500 focus:ring-2 focus:ring-gold-400/35 focus:outline-none"
             />

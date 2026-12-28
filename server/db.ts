@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import pg from "pg";
-import { config } from "./config";
+import { config, validateAdminPasswordStrength } from "./config";
 import { DEFAULT_SETTINGS, SEED_CATEGORIES, SEED_PRODUCTS, SEED_ZONES } from "./seed";
 
 const { Pool } = pg;
@@ -50,6 +50,10 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 CREATE TABLE IF NOT EXISTS seed_state (
   id INTEGER PRIMARY KEY CHECK (id = 1)
+);
+CREATE TABLE IF NOT EXISTS app_migrations (
+  id TEXT PRIMARY KEY,
+  applied_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS categories (
   id SERIAL PRIMARY KEY,
@@ -157,6 +161,12 @@ CREATE TABLE IF NOT EXISTS uploads (
   data TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL,
+  reset_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limits_reset_at ON rate_limits(reset_at);
 `;
 
 /** RLS sem políticas: bloqueia o acesso via Data API (anon/authenticated); o servidor usa a conexão Postgres. */
@@ -165,6 +175,7 @@ ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE seed_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app_migrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE option_groups ENABLE ROW LEVEL SECURITY;
@@ -174,9 +185,12 @@ ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_status_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE uploads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE rate_limits ENABLE ROW LEVEL SECURITY;
 `;
 
 const DROP_SQL = `
+DROP TABLE IF EXISTS rate_limits CASCADE;
+DROP TABLE IF EXISTS app_migrations CASCADE;
 DROP TABLE IF EXISTS uploads CASCADE;
 DROP TABLE IF EXISTS order_status_history CASCADE;
 DROP TABLE IF EXISTS order_items CASCADE;
@@ -308,6 +322,55 @@ export async function migrate(db: Db, options: { enableRls?: boolean } = {}): Pr
   }
 }
 
+/**
+ * Migrações de dados aplicadas uma única vez por banco (idempotentes).
+ * A primeira troca o cardápio de demonstração antigo pelo cardápio atual das quentinhas,
+ * sem apagar pedidos nem alterar produtos que já tenham sido renomeados no painel.
+ */
+export async function applyDataMigrations(db: Db): Promise<void> {
+  const migrationId = "2026-12-28-cardapio-audio-v1";
+  const alreadyApplied = await db.get<{ id: string }>("SELECT id FROM app_migrations WHERE id = ?", [migrationId]);
+  if (alreadyApplied) return;
+
+  const legacyNames = [
+    "Quentinha Acebolada",
+    "Quentinha de Frango Grelhado",
+    "Quentinha de Costela",
+    "Quentinha à Parmegiana",
+    "Quentinha Vegetariana",
+  ];
+  const now = nowIso();
+
+  await db.tx(async (tx) => {
+    const concurrent = await tx.get<{ id: string }>("SELECT id FROM app_migrations WHERE id = ?", [migrationId]);
+    if (concurrent) return;
+    for (let index = 0; index < legacyNames.length; index += 1) {
+      const oldName = legacyNames[index];
+      const product = SEED_PRODUCTS[index];
+      if (!oldName || !product) continue;
+      await tx.run(
+        `UPDATE products
+            SET name = ?, description = ?, price_cents = ?, promo_price_cents = ?, image_url = ?, includes = ?,
+                active = TRUE, available = TRUE, featured = ?, sort_order = ?, updated_at = ?
+          WHERE name = ?`,
+        [
+          product.name,
+          product.description,
+          product.priceCents,
+          product.promoPriceCents ?? null,
+          product.imageUrl,
+          product.includes,
+          Boolean(product.featured),
+          product.sortOrder,
+          now,
+          oldName,
+        ],
+      );
+    }
+    await tx.run("INSERT INTO app_migrations (id, applied_at) VALUES (?, ?) ON CONFLICT (id) DO NOTHING", [migrationId, now]);
+  });
+}
+
 export async function openDatabase(connectionString = config.databaseUrl): Promise<Db> {
   if (!connectionString) {
     throw new Error("DATABASE_URL não configurada. Defina a URL do PostgreSQL/Supabase antes de iniciar o servidor.");
@@ -323,6 +386,7 @@ export async function openDatabase(connectionString = config.databaseUrl): Promi
   pool.on("error", (error) => console.error("[postgres] erro inesperado no pool:", error.message));
   const db = createDbFromPool(pool as unknown as PgPoolLike);
   await migrate(db);
+  await applyDataMigrations(db);
   return db;
 }
 
@@ -438,6 +502,15 @@ export async function seedDatabase(db: Db, options: SeedOptions = {}): Promise<v
       const email = (options.adminEmail ?? config.adminEmail).trim().toLowerCase();
       const password = options.adminPassword ?? config.adminPassword;
       const name = options.adminName ?? config.adminName;
+      if (!password) {
+        throw new Error(
+          "ADMIN_PASSWORD não configurada. Defina uma senha forte na variável de ambiente ADMIN_PASSWORD antes do primeiro start.",
+        );
+      }
+      const passwordIssue = validateAdminPasswordStrength(password);
+      if (passwordIssue) {
+        throw new Error(`ADMIN_PASSWORD inválida: ${passwordIssue} Defina uma senha forte na variável de ambiente ADMIN_PASSWORD.`);
+      }
       await tx.run("INSERT INTO admin_users (name, email, password_hash, created_at) VALUES (?, ?, ?, ?)", [
         name,
         email,

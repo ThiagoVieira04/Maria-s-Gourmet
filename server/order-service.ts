@@ -23,6 +23,10 @@ import type { CreateOrderInput } from "./validation";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
+/** O link público do pedido (token na URL) expira após este prazo; o painel continua com acesso ao histórico. */
+const PUBLIC_ORDER_TOKEN_TTL_DAYS = 90;
+const PUBLIC_ORDER_TOKEN_TTL_MS = PUBLIC_ORDER_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
+
 type OrderRow = {
   id: number;
   code: string;
@@ -90,7 +94,8 @@ async function getRawOrderById(db: Db, id: number): Promise<OrderRow | null> {
 }
 
 async function getRawOrderByToken(db: Db, token: string): Promise<OrderRow | null> {
-  return db.get<OrderRow>("SELECT * FROM orders WHERE public_token = ?", [token]);
+  const cutoff = new Date(Date.now() - PUBLIC_ORDER_TOKEN_TTL_MS).toISOString();
+  return db.get<OrderRow>("SELECT * FROM orders WHERE public_token = ? AND created_at >= ?", [token, cutoff]);
 }
 
 async function toOrderDto(db: Db, row: OrderRow, settings: StoreSettings): Promise<OrderDto> {

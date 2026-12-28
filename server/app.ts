@@ -41,6 +41,7 @@ import {
   updateProduct,
   updateZone,
 } from "./repository";
+import { createRateLimiter } from "./rate-limit";
 import { computeStoreState } from "./store-state";
 import {
   categoryInputSchema,
@@ -116,27 +117,6 @@ async function publicStorePayload(db: Db): Promise<PublicStoreResponse> {
   };
 }
 
-/** Rate limiter simples em memória (suficiente para uma loja em um único processo). */
-function createRateLimiter(enabled: boolean) {
-  const buckets = new Map<string, { count: number; resetAt: number }>();
-  return (key: string, limit: number, windowMs: number): boolean => {
-    if (!enabled) return true;
-    const now = Date.now();
-    const current = buckets.get(key);
-    if (!current || current.resetAt <= now) {
-      buckets.set(key, { count: 1, resetAt: now + windowMs });
-      if (buckets.size > 5000) {
-        for (const [bucketKey, bucket] of buckets) {
-          if (bucket.resetAt <= now) buckets.delete(bucketKey);
-        }
-      }
-      return true;
-    }
-    current.count += 1;
-    return current.count <= limit;
-  };
-}
-
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
@@ -148,31 +128,76 @@ const IMAGE_TYPES: Record<string, string> = {
   "image/webp": ".webp",
 };
 
+/** Confere a assinatura real do arquivo (magic bytes), não apenas o MIME declarado pelo cliente. */
+function detectImageMime(buffer: Buffer): string | null {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "image/jpeg";
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buffer.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  return null;
+}
+
 /**
- * Política de segurança aplicada em produção.
- * `connect-src` libera apenas a API do próprio site e o ViaCEP (preenchimento automático do endereço no checkout).
+ * Política de segurança aplicada em produção (a mesma está declarada em vercel.json para o HTML).
+ * `connect-src` libera a API do próprio site, o ViaCEP (preenchimento automático do endereço no checkout)
+ * e o VLibras (widget oficial de acessibilidade).
  */
 export const PRODUCTION_CSP =
-  "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://viacep.com.br; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+  "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/vlibras-portal@v7.12.3/; connect-src 'self' https://viacep.com.br https://vlibras.gov.br https://*.vlibras.gov.br; frame-src https://vlibras.gov.br https://*.vlibras.gov.br; media-src https://vlibras.gov.br https://*.vlibras.gov.br; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
 export function createApp(options: CreateAppOptions) {
   const { db } = options;
   const distDir = options.distDir ?? config.distDir;
   const serveFrontend = options.serveFrontend ?? true;
-  const allow = createRateLimiter(options.rateLimit ?? true);
+  const limiter = createRateLimiter(db, options.rateLimit ?? true);
+  const dummyHash = hashPassword("mg-login-timing-equalizer");
+  const checkRateLimit = async (key: string, limit: number, windowMs: number): Promise<boolean> =>
+    limiter.consume(key, limit, windowMs);
+  const clientIp = (req: Request): string => req.ip ?? req.socket.remoteAddress ?? "unknown";
 
   const app = express();
   app.disable("x-powered-by");
+  // Na Vercel a função roda atrás de um proxy (1 salto), que informa o IP real em X-Forwarded-For.
+  app.set("trust proxy", config.isProduction ? 1 : "loopback");
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
 
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
-    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     if (config.isProduction) {
       res.setHeader("Content-Security-Policy", PRODUCTION_CSP);
+    }
+    next();
+  });
+
+  // Respostas com dados de pedidos/autenticação nunca devem ser armazenadas em caches compartilhados.
+  app.use((req, res, next) => {
+    if (
+      req.path.startsWith("/api/admin") ||
+      req.path.startsWith("/api/auth") ||
+      req.path.startsWith("/api/orders")
+    ) {
+      res.setHeader("Cache-Control", "no-store");
     }
     next();
   });
@@ -181,6 +206,9 @@ export function createApp(options: CreateAppOptions) {
   app.get(
     "/uploads/:filename",
     asyncHandler(async (req, res) => {
+      if (!(await checkRateLimit(`uploads:${clientIp(req)}`, 600, 5 * 60 * 1000))) {
+        throw new HttpError(429, "Muitas requisições em pouco tempo. Aguarde alguns minutos.", "RATE_LIMITED");
+      }
       const filename = String(req.params.filename ?? "");
       const row = await db.get<{ mime_type: string; data: string }>(
         "SELECT mime_type, data FROM uploads WHERE filename = ?",
@@ -191,7 +219,7 @@ export function createApp(options: CreateAppOptions) {
         return;
       }
       res.setHeader("Content-Type", row.mime_type);
-      res.setHeader("Cache-Control", "public, max-age=604800, immutable");
+      res.setHeader("Cache-Control", "public, max-age=604800, s-maxage=604800, immutable");
       res.send(Buffer.from(row.data, "base64"));
     }),
   );
@@ -204,7 +232,10 @@ export function createApp(options: CreateAppOptions) {
 
   app.get(
     "/api/store",
-    asyncHandler(async (_req, res) => {
+    asyncHandler(async (req, res) => {
+      if (!(await checkRateLimit(`store:${clientIp(req)}`, 300, 5 * 60 * 1000))) {
+        throw new HttpError(429, "Muitas requisições em pouco tempo. Aguarde alguns minutos.", "RATE_LIMITED");
+      }
       res.json(await publicStorePayload(db));
     }),
   );
@@ -212,7 +243,7 @@ export function createApp(options: CreateAppOptions) {
   app.post(
     "/api/orders",
     asyncHandler(async (req, res) => {
-      if (!allow(`order:${req.ip ?? "unknown"}`, 120, 10 * 60 * 1000)) {
+      if (!(await checkRateLimit(`order:${clientIp(req)}`, 120, 10 * 60 * 1000))) {
         throw new HttpError(429, "Muitos pedidos em pouco tempo. Aguarde alguns minutos e tente novamente.", "RATE_LIMITED");
       }
       const input = parseInput(createOrderSchema, req.body);
@@ -225,6 +256,9 @@ export function createApp(options: CreateAppOptions) {
   app.get(
     "/api/orders/:token",
     asyncHandler(async (req, res) => {
+      if (!(await checkRateLimit(`order-view:${clientIp(req)}`, 240, 10 * 60 * 1000))) {
+        throw new HttpError(429, "Muitas requisições em pouco tempo. Aguarde alguns minutos.", "RATE_LIMITED");
+      }
       const token = String(req.params.token ?? "");
       const order = await getPublicOrder(db, token);
       res.json(order);
@@ -234,6 +268,9 @@ export function createApp(options: CreateAppOptions) {
   app.post(
     "/api/orders/:token/pix-paid",
     asyncHandler(async (req, res) => {
+      if (!(await checkRateLimit(`pix-paid:${clientIp(req)}`, 20, 10 * 60 * 1000))) {
+        throw new HttpError(429, "Muitas requisições em pouco tempo. Aguarde alguns minutos.", "RATE_LIMITED");
+      }
       const token = String(req.params.token ?? "");
       const order = await customerMarkPixPaid(db, token);
       res.json(order);
@@ -245,12 +282,14 @@ export function createApp(options: CreateAppOptions) {
   app.post(
     "/api/auth/login",
     asyncHandler(async (req, res) => {
-      if (!allow(`login:${req.ip ?? "unknown"}`, 20, 15 * 60 * 1000)) {
+      if (!(await checkRateLimit(`login:${clientIp(req)}`, 20, 15 * 60 * 1000))) {
         throw new HttpError(429, "Muitas tentativas de login. Aguarde alguns minutos.", "RATE_LIMITED");
       }
       const { email, password } = parseInput(loginSchema, req.body);
       const admin = await findAdminByEmail(db, email);
-      if (!admin || !verifyPassword(password, admin.passwordHash)) {
+      // Mesmo quando o e-mail não existe, executamos o scrypt para não revelar a existência da conta pelo tempo de resposta.
+      const passwordMatches = verifyPassword(password, admin?.passwordHash ?? dummyHash);
+      if (!admin || !passwordMatches) {
         throw new HttpError(401, "E-mail ou senha inválidos.", "INVALID_CREDENTIALS");
       }
       const token = await createSession(db, admin.id, config.sessionDays);
@@ -491,7 +530,9 @@ export function createApp(options: CreateAppOptions) {
       const file = req.file;
       if (!file) throw new HttpError(400, "Selecione uma imagem para enviar.", "NO_FILE");
       const extension = IMAGE_TYPES[file.mimetype];
-      if (!extension) throw new HttpError(400, "Formato inválido. Envie JPG, PNG ou WebP.", "INVALID_FILE_TYPE");
+      if (!extension || detectImageMime(file.buffer) !== file.mimetype) {
+        throw new HttpError(400, "Formato inválido. Envie JPG, PNG ou WebP.", "INVALID_FILE_TYPE");
+      }
       const filename = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${extension}`;
       await db.run("INSERT INTO uploads (filename, mime_type, data, created_at) VALUES (?, ?, ?, ?)", [
         filename,

@@ -116,6 +116,8 @@ export function VlibrasWidget() {
   const [scriptReady, setScriptReady] = useState(false);
 
   useEffect(() => {
+    // No painel administrativo o script de terceiros nem é baixado/executado.
+    if (isAdmin) return;
     let cancelled = false;
 
     const loadScript = () => {
@@ -156,7 +158,7 @@ export function VlibrasWidget() {
       if (timer) window.clearTimeout(timer);
       window.removeEventListener("load", loadScript);
     };
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!scriptReady || !window.VLibras) return;
@@ -180,7 +182,7 @@ export function VlibrasWidget() {
 
   return (
     <div
-      // Em painéis e páginas administrativas o widget fica oculto, mas montado para não recarregar o script.
+      // Em painéis e páginas administrativas o widget fica oculto (e o script não é carregado).
       className={isAdmin ? "hidden" : undefined}
       data-mg-vlibras
       dangerouslySetInnerHTML={{ __html: VLIBRAS_MARKUP }}

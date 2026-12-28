@@ -18,10 +18,20 @@ var config = {
   distDir: path.resolve(process.env.DIST_DIR ?? path.join(process.cwd(), "dist")),
   adminName: process.env.ADMIN_NAME ?? "Maria's Gourmet",
   adminEmail: (process.env.ADMIN_EMAIL ?? "admin@mariasgourmet.com.br").trim().toLowerCase(),
-  adminPassword: process.env.ADMIN_PASSWORD ?? "MariaGourmet@2026",
+  adminPassword: process.env.ADMIN_PASSWORD ?? "",
   sessionCookie: "mg_admin",
   sessionDays: 7
 };
+var MIN_ADMIN_PASSWORD_LENGTH = 12;
+function validateAdminPasswordStrength(password) {
+  if (password.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    return `Use pelo menos ${MIN_ADMIN_PASSWORD_LENGTH} caracteres.`;
+  }
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return "Use letras e n\xFAmeros.";
+  }
+  return null;
+}
 
 // server/db.ts
 import crypto from "crypto";
@@ -82,48 +92,49 @@ var SALADA = "Acompanha salada \xE0 parte, gr\xE1tis";
 var SEED_PRODUCTS = [
   {
     categorySlug: "quentinhas",
-    name: "Quentinha Acebolada",
-    description: "Arroz soltinho, feij\xE3o temperado e bife acebolado no ponto certo.",
+    name: "Quentinha de Carne Assada",
+    description: "Arroz soltinho, feij\xE3o temperado, carne assada suculenta fatiada e farofa da casa.",
     priceCents: 1200,
-    imageUrl: "/images/quentinha-acebolada.jpg",
+    imageUrl: "/images/quentinha-carne-assada.jpg",
     includes: SALADA,
     featured: true,
     sortOrder: 1
   },
   {
     categorySlug: "quentinhas",
-    name: "Quentinha de Frango Grelhado",
-    description: "Arroz, feij\xE3o e fil\xE9 de frango grelhado, suculento e leve.",
+    name: "Quentinha de Frango Empanado",
+    description: "Arroz soltinho, feij\xE3o temperado, fil\xE9 de frango empanado crocante e acompanhamento do dia.",
     priceCents: 1200,
-    imageUrl: "/images/quentinha-frango.jpg",
+    imageUrl: "/images/quentinha-frango-empanado.jpg",
     includes: SALADA,
     featured: true,
     sortOrder: 2
   },
   {
     categorySlug: "quentinhas",
-    name: "Quentinha de Costela",
-    description: "Arroz, feij\xE3o e costela cozida lentamente, macia e cheia de sabor.",
+    name: "Quentinha de Costelinha Su\xEDna",
+    description: "Arroz soltinho, feij\xE3o preto, costelinha su\xEDna dourada ao molho e farofa temperada.",
     priceCents: 1200,
-    imageUrl: "/images/quentinha-costela.jpg",
+    imageUrl: "/images/quentinha-costelinha-suina.jpg",
     includes: SALADA,
+    featured: true,
     sortOrder: 3
   },
   {
     categorySlug: "quentinhas",
-    name: "Quentinha \xE0 Parmegiana",
-    description: "Arroz, feij\xE3o e frango empanado ao molho de tomate com queijo gratinado.",
+    name: "Quentinha de Costela com Batata",
+    description: "Arroz, feij\xE3o preto, costela bovina cozida com batatas macias, farofa, maionese e ovo cozido.",
     priceCents: 1200,
-    imageUrl: "/images/quentinha-parmegiana.jpg",
+    imageUrl: "/images/quentinha-costela-com-batata.jpg",
     includes: SALADA,
     sortOrder: 4
   },
   {
     categorySlug: "quentinhas",
-    name: "Quentinha Vegetariana",
-    description: "Arroz, feij\xE3o, legumes salteados, ovo e salada \xE0 parte.",
+    name: "Quentinha com Feij\xE3o Mexicano",
+    description: "Arroz soltinho, feij\xE3o mexicano temperado especial da casa, farofa, ovo cozido e acompanhamentos do dia.",
     priceCents: 1200,
-    imageUrl: "/images/quentinha-vegetariana.jpg",
+    imageUrl: "/images/quentinha-feijao-mexicano.jpg",
     includes: SALADA,
     sortOrder: 5
   }
@@ -160,6 +171,10 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 CREATE TABLE IF NOT EXISTS seed_state (
   id INTEGER PRIMARY KEY CHECK (id = 1)
+);
+CREATE TABLE IF NOT EXISTS app_migrations (
+  id TEXT PRIMARY KEY,
+  applied_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS categories (
   id SERIAL PRIMARY KEY,
@@ -267,12 +282,19 @@ CREATE TABLE IF NOT EXISTS uploads (
   data TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL,
+  reset_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limits_reset_at ON rate_limits(reset_at);
 `;
 var RLS_SQL = `
 ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE seed_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app_migrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE option_groups ENABLE ROW LEVEL SECURITY;
@@ -282,6 +304,7 @@ ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_status_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE uploads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE rate_limits ENABLE ROW LEVEL SECURITY;
 `;
 function toPgPlaceholders(sql) {
   let index = 0;
@@ -381,6 +404,47 @@ async function migrate(db, options = {}) {
     await execSchemaWithRetry(db, RLS_SQL);
   }
 }
+async function applyDataMigrations(db) {
+  const migrationId = "2026-12-28-cardapio-audio-v1";
+  const alreadyApplied = await db.get("SELECT id FROM app_migrations WHERE id = ?", [migrationId]);
+  if (alreadyApplied) return;
+  const legacyNames = [
+    "Quentinha Acebolada",
+    "Quentinha de Frango Grelhado",
+    "Quentinha de Costela",
+    "Quentinha \xE0 Parmegiana",
+    "Quentinha Vegetariana"
+  ];
+  const now = nowIso();
+  await db.tx(async (tx) => {
+    const concurrent = await tx.get("SELECT id FROM app_migrations WHERE id = ?", [migrationId]);
+    if (concurrent) return;
+    for (let index = 0; index < legacyNames.length; index += 1) {
+      const oldName = legacyNames[index];
+      const product = SEED_PRODUCTS[index];
+      if (!oldName || !product) continue;
+      await tx.run(
+        `UPDATE products
+            SET name = ?, description = ?, price_cents = ?, promo_price_cents = ?, image_url = ?, includes = ?,
+                active = TRUE, available = TRUE, featured = ?, sort_order = ?, updated_at = ?
+          WHERE name = ?`,
+        [
+          product.name,
+          product.description,
+          product.priceCents,
+          product.promoPriceCents ?? null,
+          product.imageUrl,
+          product.includes,
+          Boolean(product.featured),
+          product.sortOrder,
+          now,
+          oldName
+        ]
+      );
+    }
+    await tx.run("INSERT INTO app_migrations (id, applied_at) VALUES (?, ?) ON CONFLICT (id) DO NOTHING", [migrationId, now]);
+  });
+}
 async function openDatabase(connectionString = config.databaseUrl) {
   if (!connectionString) {
     throw new Error("DATABASE_URL n\xE3o configurada. Defina a URL do PostgreSQL/Supabase antes de iniciar o servidor.");
@@ -396,6 +460,7 @@ async function openDatabase(connectionString = config.databaseUrl) {
   pool.on("error", (error) => console.error("[postgres] erro inesperado no pool:", error.message));
   const db = createDbFromPool(pool);
   await migrate(db);
+  await applyDataMigrations(db);
   return db;
 }
 function nowIso() {
@@ -479,6 +544,15 @@ async function seedDatabase(db, options = {}) {
       const email = (options.adminEmail ?? config.adminEmail).trim().toLowerCase();
       const password = options.adminPassword ?? config.adminPassword;
       const name = options.adminName ?? config.adminName;
+      if (!password) {
+        throw new Error(
+          "ADMIN_PASSWORD n\xE3o configurada. Defina uma senha forte na vari\xE1vel de ambiente ADMIN_PASSWORD antes do primeiro start."
+        );
+      }
+      const passwordIssue = validateAdminPasswordStrength(password);
+      if (passwordIssue) {
+        throw new Error(`ADMIN_PASSWORD inv\xE1lida: ${passwordIssue} Defina uma senha forte na vari\xE1vel de ambiente ADMIN_PASSWORD.`);
+      }
       await tx.run("INSERT INTO admin_users (name, email, password_hash, created_at) VALUES (?, ?, ?, ?)", [
         name,
         email,
@@ -970,6 +1044,8 @@ function computeStoreState(settings, now = /* @__PURE__ */ new Date()) {
 
 // server/order-service.ts
 var brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+var PUBLIC_ORDER_TOKEN_TTL_DAYS = 90;
+var PUBLIC_ORDER_TOKEN_TTL_MS = PUBLIC_ORDER_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1e3;
 var STATUS_LABELS = {
   awaiting_payment: "Aguardando pagamento",
   payment_review: "Pagamento em confer\xEAncia",
@@ -986,7 +1062,8 @@ async function getRawOrderById(db, id) {
   return db.get("SELECT * FROM orders WHERE id = ?", [id]);
 }
 async function getRawOrderByToken(db, token) {
-  return db.get("SELECT * FROM orders WHERE public_token = ?", [token]);
+  const cutoff = new Date(Date.now() - PUBLIC_ORDER_TOKEN_TTL_MS).toISOString();
+  return db.get("SELECT * FROM orders WHERE public_token = ? AND created_at >= ?", [token, cutoff]);
 }
 async function toOrderDto(db, row, settings) {
   const itemRows = await db.all("SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC", [row.id]);
@@ -1475,6 +1552,52 @@ async function updateOrderPayment(db, id, action) {
   return getAdminOrder(db, id);
 }
 
+// server/rate-limit.ts
+function createRateLimiter(db, enabled) {
+  const memory = /* @__PURE__ */ new Map();
+  let lastCleanup = 0;
+  const consumeInMemory = (key, limit, windowMs, now) => {
+    const current = memory.get(key);
+    if (!current || current.resetAt <= now) {
+      memory.set(key, { count: 1, resetAt: now + windowMs });
+      if (memory.size > 5e3) {
+        for (const [bucketKey, bucket] of memory) {
+          if (bucket.resetAt <= now) memory.delete(bucketKey);
+        }
+      }
+      return true;
+    }
+    current.count += 1;
+    return current.count <= limit;
+  };
+  return {
+    async consume(key, limit, windowMs) {
+      if (!enabled) return true;
+      const now = Date.now();
+      const nowIso2 = new Date(now).toISOString();
+      const resetAtIso = new Date(now + windowMs).toISOString();
+      try {
+        const row = await db.get(
+          `INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?)
+           ON CONFLICT (key) DO UPDATE SET
+             count = CASE WHEN rate_limits.reset_at <= ? THEN 1 ELSE rate_limits.count + 1 END,
+             reset_at = CASE WHEN rate_limits.reset_at <= ? THEN ? ELSE rate_limits.reset_at END
+           RETURNING count`,
+          [key, resetAtIso, nowIso2, nowIso2, resetAtIso]
+        );
+        if (now - lastCleanup > 6e4) {
+          lastCleanup = now;
+          void db.run("DELETE FROM rate_limits WHERE reset_at <= ?", [nowIso2]).catch(() => void 0);
+        }
+        return Number(row?.count ?? 1) <= limit;
+      } catch (error) {
+        console.error("[rate-limit] falha ao consultar o banco; usando fallback em mem\xF3ria:", error.message);
+        return consumeInMemory(key, limit, windowMs, now);
+      }
+    }
+  };
+}
+
 // server/validation.ts
 import { z } from "zod";
 var ORDER_STATUSES = [
@@ -1539,8 +1662,8 @@ var optionGroupInputSchema = z.object({
 var imageUrlSchema = z.preprocess(
   (value) => typeof value === "string" && value.trim() === "" ? null : value,
   z.string().trim().max(600, "URL de imagem muito longa.").refine(
-    (value) => /^(https?:\/\/|\/(images|uploads)\/).+/.test(value),
-    "Use uma imagem enviada ou uma URL http(s) v\xE1lida."
+    (value) => /^(https:\/\/|\/(images|uploads)\/).+/.test(value),
+    "Use uma imagem enviada ou uma URL https v\xE1lida."
   ).nullable()
 );
 var productInputSchema = z.object({
@@ -1735,25 +1858,6 @@ async function publicStorePayload(db) {
     deliveryEta
   };
 }
-function createRateLimiter(enabled) {
-  const buckets = /* @__PURE__ */ new Map();
-  return (key, limit, windowMs) => {
-    if (!enabled) return true;
-    const now = Date.now();
-    const current = buckets.get(key);
-    if (!current || current.resetAt <= now) {
-      buckets.set(key, { count: 1, resetAt: now + windowMs });
-      if (buckets.size > 5e3) {
-        for (const [bucketKey, bucket] of buckets) {
-          if (bucket.resetAt <= now) buckets.delete(bucketKey);
-        }
-      }
-      return true;
-    }
-    current.count += 1;
-    return current.count <= limit;
-  };
-}
 var upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1 }
@@ -1763,29 +1867,52 @@ var IMAGE_TYPES = {
   "image/png": ".png",
   "image/webp": ".webp"
 };
-var PRODUCTION_CSP = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://viacep.com.br; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+function detectImageMime(buffer) {
+  if (buffer.length >= 3 && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255) return "image/jpeg";
+  if (buffer.length >= 8 && buffer[0] === 137 && buffer[1] === 80 && buffer[2] === 78 && buffer[3] === 71 && buffer[4] === 13 && buffer[5] === 10 && buffer[6] === 26 && buffer[7] === 10) {
+    return "image/png";
+  }
+  if (buffer.length >= 12 && buffer.subarray(0, 4).toString("ascii") === "RIFF" && buffer.subarray(8, 12).toString("ascii") === "WEBP") {
+    return "image/webp";
+  }
+  return null;
+}
+var PRODUCTION_CSP = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/vlibras-portal@v7.12.3/; connect-src 'self' https://viacep.com.br https://vlibras.gov.br https://*.vlibras.gov.br; frame-src https://vlibras.gov.br https://*.vlibras.gov.br; media-src https://vlibras.gov.br https://*.vlibras.gov.br; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 function createApp(options) {
   const { db } = options;
   const distDir = options.distDir ?? config.distDir;
   const serveFrontend = options.serveFrontend ?? true;
-  const allow = createRateLimiter(options.rateLimit ?? true);
+  const limiter = createRateLimiter(db, options.rateLimit ?? true);
+  const dummyHash = hashPassword("mg-login-timing-equalizer");
+  const checkRateLimit = async (key, limit, windowMs) => limiter.consume(key, limit, windowMs);
+  const clientIp = (req) => req.ip ?? req.socket.remoteAddress ?? "unknown";
   const app = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", config.isProduction ? 1 : "loopback");
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
-    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     if (config.isProduction) {
       res.setHeader("Content-Security-Policy", PRODUCTION_CSP);
     }
     next();
   });
+  app.use((req, res, next) => {
+    if (req.path.startsWith("/api/admin") || req.path.startsWith("/api/auth") || req.path.startsWith("/api/orders")) {
+      res.setHeader("Cache-Control", "no-store");
+    }
+    next();
+  });
   app.get(
     "/uploads/:filename",
     asyncHandler(async (req, res) => {
+      if (!await checkRateLimit(`uploads:${clientIp(req)}`, 600, 5 * 60 * 1e3)) {
+        throw new HttpError(429, "Muitas requisi\xE7\xF5es em pouco tempo. Aguarde alguns minutos.", "RATE_LIMITED");
+      }
       const filename = String(req.params.filename ?? "");
       const row = await db.get(
         "SELECT mime_type, data FROM uploads WHERE filename = ?",
@@ -1796,7 +1923,7 @@ function createApp(options) {
         return;
       }
       res.setHeader("Content-Type", row.mime_type);
-      res.setHeader("Cache-Control", "public, max-age=604800, immutable");
+      res.setHeader("Cache-Control", "public, max-age=604800, s-maxage=604800, immutable");
       res.send(Buffer.from(row.data, "base64"));
     })
   );
@@ -1805,14 +1932,17 @@ function createApp(options) {
   });
   app.get(
     "/api/store",
-    asyncHandler(async (_req, res) => {
+    asyncHandler(async (req, res) => {
+      if (!await checkRateLimit(`store:${clientIp(req)}`, 300, 5 * 60 * 1e3)) {
+        throw new HttpError(429, "Muitas requisi\xE7\xF5es em pouco tempo. Aguarde alguns minutos.", "RATE_LIMITED");
+      }
       res.json(await publicStorePayload(db));
     })
   );
   app.post(
     "/api/orders",
     asyncHandler(async (req, res) => {
-      if (!allow(`order:${req.ip ?? "unknown"}`, 120, 10 * 60 * 1e3)) {
+      if (!await checkRateLimit(`order:${clientIp(req)}`, 120, 10 * 60 * 1e3)) {
         throw new HttpError(429, "Muitos pedidos em pouco tempo. Aguarde alguns minutos e tente novamente.", "RATE_LIMITED");
       }
       const input = parseInput(createOrderSchema, req.body);
@@ -1824,6 +1954,9 @@ function createApp(options) {
   app.get(
     "/api/orders/:token",
     asyncHandler(async (req, res) => {
+      if (!await checkRateLimit(`order-view:${clientIp(req)}`, 240, 10 * 60 * 1e3)) {
+        throw new HttpError(429, "Muitas requisi\xE7\xF5es em pouco tempo. Aguarde alguns minutos.", "RATE_LIMITED");
+      }
       const token = String(req.params.token ?? "");
       const order = await getPublicOrder(db, token);
       res.json(order);
@@ -1832,6 +1965,9 @@ function createApp(options) {
   app.post(
     "/api/orders/:token/pix-paid",
     asyncHandler(async (req, res) => {
+      if (!await checkRateLimit(`pix-paid:${clientIp(req)}`, 20, 10 * 60 * 1e3)) {
+        throw new HttpError(429, "Muitas requisi\xE7\xF5es em pouco tempo. Aguarde alguns minutos.", "RATE_LIMITED");
+      }
       const token = String(req.params.token ?? "");
       const order = await customerMarkPixPaid(db, token);
       res.json(order);
@@ -1840,12 +1976,13 @@ function createApp(options) {
   app.post(
     "/api/auth/login",
     asyncHandler(async (req, res) => {
-      if (!allow(`login:${req.ip ?? "unknown"}`, 20, 15 * 60 * 1e3)) {
+      if (!await checkRateLimit(`login:${clientIp(req)}`, 20, 15 * 60 * 1e3)) {
         throw new HttpError(429, "Muitas tentativas de login. Aguarde alguns minutos.", "RATE_LIMITED");
       }
       const { email, password } = parseInput(loginSchema, req.body);
       const admin = await findAdminByEmail(db, email);
-      if (!admin || !verifyPassword(password, admin.passwordHash)) {
+      const passwordMatches = verifyPassword(password, admin?.passwordHash ?? dummyHash);
+      if (!admin || !passwordMatches) {
         throw new HttpError(401, "E-mail ou senha inv\xE1lidos.", "INVALID_CREDENTIALS");
       }
       const token = await createSession(db, admin.id, config.sessionDays);
@@ -2059,7 +2196,9 @@ function createApp(options) {
       const file = req.file;
       if (!file) throw new HttpError(400, "Selecione uma imagem para enviar.", "NO_FILE");
       const extension = IMAGE_TYPES[file.mimetype];
-      if (!extension) throw new HttpError(400, "Formato inv\xE1lido. Envie JPG, PNG ou WebP.", "INVALID_FILE_TYPE");
+      if (!extension || detectImageMime(file.buffer) !== file.mimetype) {
+        throw new HttpError(400, "Formato inv\xE1lido. Envie JPG, PNG ou WebP.", "INVALID_FILE_TYPE");
+      }
       const filename = `${Date.now()}-${crypto2.randomBytes(6).toString("hex")}${extension}`;
       await db.run("INSERT INTO uploads (filename, mime_type, data, created_at) VALUES (?, ?, ?, ?)", [
         filename,
