@@ -29,6 +29,3 @@ Thumbs.db
 
 .vercel
 .env*
-
-# Arquivos brutos recebidos pelo WhatsApp (as versões tratadas ficam em assets/photos/)
-assets/WhatsApp*

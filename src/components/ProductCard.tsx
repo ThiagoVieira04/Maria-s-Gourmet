@@ -1,7 +1,6 @@
 import { Flame, Plus, Salad } from "lucide-react";
 import type { ProductDto } from "../../shared/types";
 import { cn, formatBRL } from "../lib/format";
-import { SmartImage } from "./SmartImage";
 import { Button } from "./ui";
 
 export function ProductVisual({
@@ -16,10 +15,11 @@ export function ProductVisual({
   return (
     <div className={cn("relative overflow-hidden bg-surface-3", className)}>
       {product.imageUrl ? (
-        <SmartImage
+        <img
           src={product.imageUrl}
           alt={decorative ? "" : product.name}
           loading="lazy"
+          decoding="async"
           className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
       ) : (

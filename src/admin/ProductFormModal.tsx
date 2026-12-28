@@ -12,7 +12,6 @@ const EXAMPLE_IMAGES: Array<{ label: string; url: string }> = [
   { label: "Quentinha de costela", url: "/images/quentinha-costela.jpg" },
   { label: "Quentinha à parmegiana", url: "/images/quentinha-parmegiana.jpg" },
   { label: "Quentinha vegetariana", url: "/images/quentinha-vegetariana.jpg" },
-  { label: "Salada à parte", url: "/images/salada.jpg" },
   { label: "Combo", url: "/images/combo.jpg" },
   { label: "Porção de batata", url: "/images/porcao-batata.jpg" },
   { label: "Porção de mandioca", url: "/images/porcao-mandioca.jpg" },
