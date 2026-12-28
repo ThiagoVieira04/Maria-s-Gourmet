@@ -1,4 +1,4 @@
-import { ArrowRight, Bike, Clock, CreditCard, MapPin, Salad, ShoppingBag, Sparkles, Store, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, Bike, Check, Clock, CreditCard, MapPin, Salad, ShoppingBag, Sparkles, Store, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { ProductDto } from "../../shared/types";
@@ -7,6 +7,7 @@ import { StoreFooter } from "../components/Footer";
 import { Logo } from "../components/Logo";
 import { FeaturedCard } from "../components/ProductCard";
 import { ProductModal } from "../components/ProductModal";
+import { SmartImage } from "../components/SmartImage";
 import { StoreHeader } from "../components/StoreHeader";
 import { ErrorState, PageLoader, SectionTitle, SkipLink } from "../components/ui";
 import { useStore } from "../lib/store";
@@ -126,10 +127,12 @@ export function HomePage() {
           <div className="relative mx-auto w-full max-w-md animate-fade-up lg:max-w-none">
             <div className="absolute -inset-4 rounded-[2.5rem] bg-gold-500/20 blur-2xl" aria-hidden />
             <div className="relative overflow-hidden rounded-[2rem] border-4 border-gold-400/40 shadow-2xl">
-              <img
+              <SmartImage
                 src="/images/hero-quentinha.jpg"
-                alt="Quentinha completa da Maria's Gourmet com arroz, feijão, carne e salada à parte"
+                alt="Quentinha completa da Maria's Gourmet com arroz, feijão, costela cozida, ovo, farofa e legumes"
                 className="aspect-[4/3] w-full object-cover"
+                width={1200}
+                height={900}
                 loading="eager"
                 fetchPriority="high"
               />
@@ -217,6 +220,57 @@ export function HomePage() {
           >
             Escolher minha quentinha <ArrowRight className="size-4" />
           </Link>
+        </div>
+      </section>
+
+      {/* Salada à parte */}
+      <section className="mx-auto max-w-6xl px-5 pt-2 pb-16 sm:px-6 lg:px-8 lg:pb-20">
+        <div className="grid items-center gap-8 overflow-hidden rounded-[2.5rem] border border-gold-400/40 bg-gradient-to-br from-accent-soft/70 via-surface-2 to-surface p-5 shadow-[var(--shadow-card)] sm:p-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12 lg:p-10">
+          <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
+            <div className="overflow-hidden rounded-[1.75rem] border-2 border-gold-400/50 shadow-[var(--shadow-soft)]">
+              <SmartImage
+                src="/images/salada.jpg"
+                alt="Saladas porcionadas em potes com cenoura, vagem e ovo"
+                className="aspect-[4/3] w-full object-cover"
+                width={1000}
+                height={750}
+                loading="lazy"
+              />
+            </div>
+            <div className="absolute -right-2 -bottom-4 rotate-[-3deg] rounded-2xl bg-primary px-4 py-2.5 text-cream-50 shadow-xl sm:-right-4">
+              <p className="text-[10px] font-extrabold tracking-[0.18em] text-gold-300 uppercase">Salada à parte</p>
+              <p className="font-display text-lg leading-tight font-semibold">Grátis em toda quentinha</p>
+            </div>
+          </div>
+
+          <div>
+            <SectionTitle
+              eyebrow="Acompanhamento da casa"
+              title="Salada à parte, sempre por conta da casa"
+              description="Cenoura, vagem e ovo, preparados com carinho e embalados à parte para chegar fresquinhos na sua casa. Vai junto com a quentinha, sem custo extra."
+            />
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {["Cenoura", "Vagem", "Ovo", "Embalada à parte"].map((item) => (
+                <li
+                  key={item}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-brand-fg"
+                >
+                  <Check className="size-4 text-success" aria-hidden /> {item}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link
+                to="/cardapio"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-sm font-bold text-cream-50 shadow-sm transition-colors hover:bg-primary-hover"
+              >
+                Escolher minha quentinha <ArrowRight className="size-4" />
+              </Link>
+              <p className="inline-flex items-center gap-2 text-sm font-semibold text-success">
+                <Salad className="size-4" aria-hidden /> Já inclusa no pedido
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 

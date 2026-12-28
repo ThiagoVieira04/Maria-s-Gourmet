@@ -6,6 +6,7 @@ import type { OptionGroupDto, ProductDto } from "../../shared/types";
 import { announce } from "../lib/announce";
 import { useCart } from "../lib/cart";
 import { cn, formatBRL } from "../lib/format";
+import { SmartImage } from "./SmartImage";
 import { Button, useFocusReturn } from "./ui";
 
 const MAX_NOTE = 160;
@@ -147,7 +148,7 @@ export function ProductModal({
           <div className="relative shrink-0">
             <div className="aspect-[16/9] max-h-44 w-full overflow-hidden bg-surface-3 sm:max-h-60 [@media(max-height:520px)]:max-h-28">
               {product.imageUrl ? (
-                <img src={product.imageUrl} alt={product.name} className="size-full object-cover" />
+                <SmartImage src={product.imageUrl} alt={product.name} className="size-full object-cover" />
               ) : (
                 <div className="grid size-full place-items-center bg-gradient-to-br from-accent-soft to-surface-3 font-display text-5xl font-semibold text-brand-fg/40">
                   {product.name.slice(0, 1)}
