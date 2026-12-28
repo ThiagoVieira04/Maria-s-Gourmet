@@ -1,4 +1,4 @@
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "../lib/format";
 import { useTheme, type ThemePreference } from "../lib/theme";
@@ -6,20 +6,17 @@ import { useTheme, type ThemePreference } from "../lib/theme";
 const LABELS: Record<ThemePreference, string> = {
   claro: "claro",
   escuro: "escuro",
-  sistema: "sistema",
 };
 
-const RING: ThemePreference[] = ["sistema", "escuro", "claro"];
-
 /**
- * Botão que alterna o tema em ciclo: sistema → escuro → claro → sistema.
+ * Botão que alterna o tema entre claro e escuro.
  * Foi pensado para ficar sobre superfícies vinho (header da loja e painel), por isso
  * usa as cores cruas `cream`/`gold` — que permanecem as mesmas no tema escuro.
  */
 export function ThemeToggle({ className, showLabel = false }: { className?: string; showLabel?: boolean }) {
   const { preference, setPreference } = useTheme();
-  const next = RING[(RING.indexOf(preference) + 1) % RING.length];
-  const Icon = preference === "claro" ? Sun : preference === "escuro" ? Moon : Monitor;
+  const next: ThemePreference = preference === "escuro" ? "claro" : "escuro";
+  const Icon = preference === "escuro" ? Moon : Sun;
 
   function handleClick() {
     setPreference(next);

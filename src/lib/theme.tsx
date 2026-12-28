@@ -1,20 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-export type ThemePreference = "claro" | "escuro" | "sistema";
+export type ThemePreference = "claro" | "escuro";
 
 const THEME_STORAGE_KEY = "mg-theme";
-const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 function isThemePreference(value: unknown): value is ThemePreference {
-  return value === "claro" || value === "escuro" || value === "sistema";
-}
-
-function systemPrefersDark(): boolean {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches;
-}
-
-function resolveDark(preference: ThemePreference, systemDark: boolean): boolean {
-  return preference === "escuro" || (preference === "sistema" && systemDark);
+  return value === "claro" || value === "escuro";
 }
 
 /** Liga/desliga a classe `.dark` no `<html>` e ajusta o `color-scheme` (controles nativos, barras de rolagem). */
@@ -42,28 +33,18 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>(() => readStoredPreference() ?? "sistema");
-  const [systemDark, setSystemDark] = useState<boolean>(() => systemPrefersDark());
-  const isDark = resolveDark(preference, systemDark);
+  const [preference, setPreferenceState] = useState<ThemePreference>(() => readStoredPreference() ?? "claro");
+  const isDark = preference === "escuro";
 
   useEffect(() => {
     applyTheme(isDark);
   }, [isDark]);
 
-  // Acompanha mudanças do tema do sistema operacional em tempo real.
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const media = window.matchMedia(DARK_QUERY);
-    const handleChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, []);
-
   // Mantém abas abertas sincronizadas quando o tema é trocado em uma delas.
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== THEME_STORAGE_KEY) return;
-      setPreferenceState(isThemePreference(event.newValue) ? event.newValue : "sistema");
+      setPreferenceState(isThemePreference(event.newValue) ? event.newValue : "claro");
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
