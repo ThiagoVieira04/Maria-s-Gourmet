@@ -7,6 +7,7 @@ import { StoreFooter } from "../components/Footer";
 import { Logo } from "../components/Logo";
 import { FeaturedCard } from "../components/ProductCard";
 import { ProductModal } from "../components/ProductModal";
+import { SaladaGratisSection } from "../components/SaladaGratisSection";
 import { StoreHeader } from "../components/StoreHeader";
 import { ErrorState, PageLoader, SectionTitle, SkipLink } from "../components/ui";
 import { useStore } from "../lib/store";
@@ -242,6 +243,9 @@ export function HomePage() {
           </Link>
         </div>
       </section>
+
+      {/* Salada grátis */}
+      <SaladaGratisSection />
 
       {/* Como funciona */}
       <section id="como-funciona" className="scroll-mt-20 border-y border-line bg-surface-2 py-16 lg:py-20">

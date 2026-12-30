@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed:reset": "tsx server/scripts/reset-demo.ts",
-    "assets": "node scripts/prepare-assets.mjs"
+    "assets": "node scripts/prepare-assets.mjs",
+    "videos": "node scripts/prepare-salad-videos.mjs"
   },
   "engines": {
     "node": ">=22.5"

@@ -162,7 +162,7 @@ function detectImageMime(buffer: Buffer): string | null {
  * e o VLibras (widget oficial de acessibilidade).
  */
 export const PRODUCTION_CSP =
-  "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/vlibras-portal@v7.12.3/; connect-src 'self' https://viacep.com.br https://vlibras.gov.br https://*.vlibras.gov.br; frame-src https://vlibras.gov.br https://*.vlibras.gov.br; media-src https://vlibras.gov.br https://*.vlibras.gov.br; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+  "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/vlibras-portal@v7.12.3/; connect-src 'self' https://viacep.com.br https://vlibras.gov.br https://*.vlibras.gov.br; frame-src https://vlibras.gov.br https://*.vlibras.gov.br; media-src 'self' https://vlibras.gov.br https://*.vlibras.gov.br; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
 export function createApp(options: CreateAppOptions) {
   const { db } = options;
