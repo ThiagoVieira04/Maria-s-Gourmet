@@ -13,14 +13,14 @@ A aplicação roda como **site estático (Vite) + função serverless Express** 
 1. Supabase → **Connect → Transaction pooler** → copie a connection string (porta `6543`).
 2. Vercel → projeto → **Settings → Environment Variables** (Production):
    - `DATABASE_URL` = connection string do pooler com a senha atual do banco (**tipo Secret**).
-   - `ADMIN_EMAIL` = e-mail do admin.
-   - `ADMIN_PASSWORD` = senha forte do admin, obrigatória (mínimo 12 caracteres, com letras e números; usada só quando não existe admin no banco).
+   - `ADMIN_USERNAME` = usuário (ou e-mail) do admin.
+   - `ADMIN_PASSWORD` = senha do admin, obrigatória (mínimo 8 caracteres; usada só quando não existe admin no banco).
 3. Faça o deploy (push na `main` ou **Redeploy**).
 4. Testes de fumaça:
    - `GET /api/health` → `{ "ok": true }`
    - `GET /api/store` → catálogo e configurações
    - `/` → loja carrega
-   - `/admin` → login com `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+   - `/admin` → login com `ADMIN_USERNAME` / `ADMIN_PASSWORD`
    - Criar um pedido de teste e conferir no Supabase → Table Editor → `orders`.
 
 As variáveis `SUPABASE_URL` e `SUPABASE_ANON_KEY` não são usadas pelo código atual e podem ser removidas da Vercel.

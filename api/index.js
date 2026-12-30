@@ -17,18 +17,16 @@ var config = {
   databaseUrl: process.env.DATABASE_URL ?? "",
   distDir: path.resolve(process.env.DIST_DIR ?? path.join(process.cwd(), "dist")),
   adminName: process.env.ADMIN_NAME ?? "Maria's Gourmet",
-  adminEmail: (process.env.ADMIN_EMAIL ?? "admin@mariasgourmet.com.br").trim().toLowerCase(),
+  /** Usuário (ou e-mail) de login do admin criado no seed. ADMIN_EMAIL é aceito por compatibilidade. */
+  adminLogin: (process.env.ADMIN_USERNAME ?? process.env.ADMIN_EMAIL ?? "marias").trim().toLowerCase(),
   adminPassword: process.env.ADMIN_PASSWORD ?? "",
   sessionCookie: "mg_admin",
   sessionDays: 7
 };
-var MIN_ADMIN_PASSWORD_LENGTH = 12;
+var MIN_ADMIN_PASSWORD_LENGTH = 8;
 function validateAdminPasswordStrength(password) {
   if (password.length < MIN_ADMIN_PASSWORD_LENGTH) {
     return `Use pelo menos ${MIN_ADMIN_PASSWORD_LENGTH} caracteres.`;
-  }
-  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-    return "Use letras e n\xFAmeros.";
   }
   return null;
 }
@@ -541,7 +539,7 @@ async function seedDatabase(db, options = {}) {
     }
     const adminRow = await tx.get("SELECT COUNT(*) AS count FROM admin_users");
     if (Number(adminRow?.count ?? 0) === 0) {
-      const email = (options.adminEmail ?? config.adminEmail).trim().toLowerCase();
+      const login = (options.adminLogin ?? config.adminLogin).trim().toLowerCase();
       const password = options.adminPassword ?? config.adminPassword;
       const name = options.adminName ?? config.adminName;
       if (!password) {
@@ -555,7 +553,7 @@ async function seedDatabase(db, options = {}) {
       }
       await tx.run("INSERT INTO admin_users (name, email, password_hash, created_at) VALUES (?, ?, ?, ?)", [
         name,
-        email,
+        login,
         hashPassword(password),
         now
       ]);
@@ -924,10 +922,13 @@ async function deleteZone(db, id) {
 function mapAdmin(row) {
   return { id: row.id, name: row.name, email: row.email };
 }
-async function findAdminByEmail(db, email) {
-  const row = await db.get("SELECT * FROM admin_users WHERE lower(email) = lower(?) LIMIT 1", [email.trim()]);
+async function findAdminByLogin(db, login) {
+  const row = await db.get("SELECT * FROM admin_users WHERE lower(email) = lower(?) LIMIT 1", [login.trim()]);
   if (!row) return null;
   return { ...mapAdmin(row), passwordHash: row.password_hash };
+}
+async function updateAdminLogin(db, id, login) {
+  await db.run("UPDATE admin_users SET email = ? WHERE id = ?", [login.trim().toLowerCase(), id]);
 }
 async function updateAdminPassword(db, id, passwordHash) {
   await db.run("UPDATE admin_users SET password_hash = ? WHERE id = ?", [passwordHash, id]);
@@ -1625,13 +1626,18 @@ function parseInput(schema, data) {
   return result.data;
 }
 var timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
+var loginIdentifierSchema = z.string().trim().min(2, "Informe seu usu\xE1rio ou e-mail.").max(120, "Usu\xE1rio muito longo.").regex(/^[A-Za-z0-9._@+-]+$/, "Use apenas letras, n\xFAmeros, ponto, h\xEDfen, sublinhado, + ou @.");
 var loginSchema = z.object({
-  email: z.string().trim().email("Informe um e-mail v\xE1lido."),
+  identifier: loginIdentifierSchema,
   password: z.string().min(1, "Informe a senha.").max(200)
+});
+var changeUsernameSchema = z.object({
+  currentPassword: z.string().min(1, "Informe a senha atual."),
+  newUsername: loginIdentifierSchema
 });
 var changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "Informe a senha atual."),
-  newPassword: z.string().min(8, "A nova senha precisa ter pelo menos 8 caracteres.").max(120).refine((value) => /[A-Za-z]/.test(value) && /\d/.test(value), "Use letras e n\xFAmeros na nova senha.")
+  newPassword: z.string().min(8, "A nova senha precisa ter pelo menos 8 caracteres.").max(120)
 });
 var categoryInputSchema = z.object({
   name: z.string().trim().min(2, "Informe o nome da categoria.").max(40, "Nome muito longo."),
@@ -1979,11 +1985,11 @@ function createApp(options) {
       if (!await checkRateLimit(`login:${clientIp(req)}`, 20, 15 * 60 * 1e3)) {
         throw new HttpError(429, "Muitas tentativas de login. Aguarde alguns minutos.", "RATE_LIMITED");
       }
-      const { email, password } = parseInput(loginSchema, req.body);
-      const admin = await findAdminByEmail(db, email);
+      const { identifier, password } = parseInput(loginSchema, req.body);
+      const admin = await findAdminByLogin(db, identifier);
       const passwordMatches = verifyPassword(password, admin?.passwordHash ?? dummyHash);
       if (!admin || !passwordMatches) {
-        throw new HttpError(401, "E-mail ou senha inv\xE1lidos.", "INVALID_CREDENTIALS");
+        throw new HttpError(401, "Usu\xE1rio ou senha inv\xE1lidos.", "INVALID_CREDENTIALS");
       }
       const token = await createSession(db, admin.id, config.sessionDays);
       res.cookie(config.sessionCookie, token, {
@@ -2018,12 +2024,40 @@ function createApp(options) {
     res.json({ admin: res.locals.admin });
   });
   app.post(
+    "/api/auth/change-username",
+    requireAdmin,
+    asyncHandler(async (req, res) => {
+      const admin = res.locals.admin;
+      const { currentPassword, newUsername } = parseInput(changeUsernameSchema, req.body);
+      const stored = await findAdminByLogin(db, admin.email);
+      if (!stored || !verifyPassword(currentPassword, stored.passwordHash)) {
+        throw new HttpError(400, "A senha atual est\xE1 incorreta.", "INVALID_PASSWORD");
+      }
+      const login = newUsername.trim().toLowerCase();
+      const existing = await findAdminByLogin(db, login);
+      if (existing && existing.id !== admin.id) {
+        throw new HttpError(409, "Este usu\xE1rio j\xE1 est\xE1 em uso.", "USERNAME_TAKEN");
+      }
+      await updateAdminLogin(db, admin.id, login);
+      await deleteAdminSessions(db, admin.id);
+      const token = await createSession(db, admin.id, config.sessionDays);
+      res.cookie(config.sessionCookie, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isSecureRequest(req),
+        path: "/",
+        maxAge: config.sessionDays * 24 * 60 * 60 * 1e3
+      });
+      res.json({ ok: true, admin: { ...admin, email: login } });
+    })
+  );
+  app.post(
     "/api/auth/change-password",
     requireAdmin,
     asyncHandler(async (req, res) => {
       const admin = res.locals.admin;
       const { currentPassword, newPassword } = parseInput(changePasswordSchema, req.body);
-      const stored = await findAdminByEmail(db, admin.email);
+      const stored = await findAdminByLogin(db, admin.email);
       if (!stored || !verifyPassword(currentPassword, stored.passwordHash)) {
         throw new HttpError(400, "A senha atual est\xE1 incorreta.", "INVALID_PASSWORD");
       }

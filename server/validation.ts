@@ -32,9 +32,21 @@ export function parseInput<T>(schema: z.ZodType<T>, data: unknown): T {
 
 const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+const loginIdentifierSchema = z
+  .string()
+  .trim()
+  .min(2, "Informe seu usuário ou e-mail.")
+  .max(120, "Usuário muito longo.")
+  .regex(/^[A-Za-z0-9._@+-]+$/, "Use apenas letras, números, ponto, hífen, sublinhado, + ou @.");
+
 export const loginSchema = z.object({
-  email: z.string().trim().email("Informe um e-mail válido."),
+  identifier: loginIdentifierSchema,
   password: z.string().min(1, "Informe a senha.").max(200),
+});
+
+export const changeUsernameSchema = z.object({
+  currentPassword: z.string().min(1, "Informe a senha atual."),
+  newUsername: loginIdentifierSchema,
 });
 
 export const changePasswordSchema = z.object({
@@ -42,8 +54,7 @@ export const changePasswordSchema = z.object({
   newPassword: z
     .string()
     .min(8, "A nova senha precisa ter pelo menos 8 caracteres.")
-    .max(120)
-    .refine((value) => /[A-Za-z]/.test(value) && /\d/.test(value), "Use letras e números na nova senha."),
+    .max(120),
 });
 
 export const categoryInputSchema = z.object({

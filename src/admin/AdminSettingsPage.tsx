@@ -19,7 +19,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { HoursDay, ManualStatus, StoreSettings, StoreState } from "../../shared/types";
 import { Button, Field, Input, Select, Textarea, Toggle } from "../components/ui";
-import { ApiError, changeAdminPassword, saveAdminSettings } from "../lib/api";
+import { ApiError, changeAdminPassword, changeAdminUsername, saveAdminSettings } from "../lib/api";
 import { cn, formatCpf, formatPhone, onlyDigits, WEEKDAYS } from "../lib/format";
 import { ADMIN_KEYS, useAdminContext, useAdminTitle } from "./admin-context";
 
@@ -584,6 +584,83 @@ function DemoDataForm({ settings }: { settings: StoreSettings }) {
   );
 }
 
+/* -------------------------------- Usuário -------------------------------- */
+
+function UsernameForm() {
+  const { bootstrap } = useAdminContext();
+  const queryClient = useQueryClient();
+  const { admin } = bootstrap;
+  const [newUsername, setNewUsername] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const username = newUsername.trim();
+    if (username.length < 2) return toast.error("Informe um usuário com pelo menos 2 caracteres.");
+    if (!/^[A-Za-z0-9._@+-]+$/.test(username)) {
+      return toast.error("Use apenas letras, números, ponto, hífen, sublinhado, + ou @ no usuário.");
+    }
+    if (username.toLowerCase() === admin.email.toLowerCase()) {
+      return toast.error("O novo usuário precisa ser diferente do atual.");
+    }
+    if (!currentPassword) return toast.error("Informe sua senha atual.");
+
+    setSaving(true);
+    try {
+      const result = await changeAdminUsername(currentPassword, username);
+      queryClient.setQueryData(ADMIN_KEYS.bootstrap, { ...bootstrap, admin: result.admin });
+      setNewUsername("");
+      setCurrentPassword("");
+      toast.success("Usuário alterado com sucesso!", {
+        description: "Use o novo usuário para entrar no painel.",
+      });
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Não foi possível alterar o usuário. Tente novamente.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <p className="mb-4 text-sm text-fg-soft">
+        Usuário atual: <strong className="font-bold text-heading">{admin.email}</strong>
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Novo usuário" htmlFor="username-new" required hint="Pode ser um usuário simples (ex.: marias) ou um e-mail.">
+          <Input
+            id="username-new"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={newUsername}
+            onChange={(event) => setNewUsername(event.target.value)}
+            placeholder="Novo usuário"
+          />
+        </Field>
+        <Field label="Senha atual" htmlFor="username-current-password" required>
+          <Input
+            id="username-current-password"
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            placeholder="Confirme com sua senha atual"
+          />
+        </Field>
+      </div>
+
+      <div className="mt-3 flex justify-end">
+        <Button type="submit" loading={saving}>
+          <Save className="size-4" /> Alterar usuário
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 /* --------------------------------- Senha --------------------------------- */
 
 function PasswordForm() {
@@ -597,9 +674,6 @@ function PasswordForm() {
     event.preventDefault();
     if (!currentPassword) return toast.error("Informe sua senha atual.");
     if (newPassword.length < 8) return toast.error("A nova senha precisa ter pelo menos 8 caracteres.");
-    if (!/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
-      return toast.error("Use letras e números na nova senha.");
-    }
     if (newPassword !== confirmPassword) return toast.error("A confirmação não confere com a nova senha.");
     if (newPassword === currentPassword) return toast.error("A nova senha precisa ser diferente da senha atual.");
 
@@ -634,7 +708,7 @@ function PasswordForm() {
             placeholder="Digite sua senha atual"
           />
         </Field>
-        <Field label="Nova senha" htmlFor="password-new" required hint="Mínimo de 8 caracteres, com letras e números.">
+        <Field label="Nova senha" htmlFor="password-new" required hint="Mínimo de 8 caracteres.">
           <Input
             id="password-new"
             type={inputType}
@@ -761,10 +835,12 @@ export function AdminSettingsPage() {
         <SectionCard
           id="config-seguranca"
           eyebrow="Segurança"
-          title="Senha de acesso ao painel"
-          description={`Você está conectado como ${admin.name} (${admin.email}). Troque a senha sempre que precisar.`}
+          title="Usuário e senha de acesso ao painel"
+          description={`Você está conectado como ${admin.name} (usuário: ${admin.email}). Altere o usuário ou a senha sempre que precisar.`}
           icon={<LockKeyhole className="size-5" />}
         >
+          <UsernameForm />
+          <div className="my-6 border-t border-line" />
           <PasswordForm />
         </SectionCard>
       </div>

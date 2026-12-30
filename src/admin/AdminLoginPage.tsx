@@ -14,7 +14,7 @@ import { usePageTitle } from "../lib/use-page-title";
 import { ADMIN_KEYS } from "./admin-context";
 
 const loginSchema = z.object({
-  email: z.string().trim().email("Informe um e-mail válido."),
+  identifier: z.string().trim().min(2, "Informe seu usuário."),
   password: z.string().min(1, "Informe a senha."),
 });
 
@@ -43,7 +43,7 @@ export function AdminLoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { identifier: "", password: "" },
   });
 
   if (meQuery.data?.admin) {
@@ -52,7 +52,7 @@ export function AdminLoginPage() {
 
   async function onSubmit(values: LoginValues) {
     try {
-      const result = await loginAdmin(values.email, values.password);
+      const result = await loginAdmin(values.identifier, values.password);
       queryClient.setQueryData(ADMIN_KEYS.me, { admin: result.admin });
       queryClient.removeQueries({ queryKey: ADMIN_KEYS.bootstrap });
       toast.success(`Bem-vindo(a), ${result.admin.name.split(" ")[0]}!`);
@@ -126,19 +126,20 @@ export function AdminLoginPage() {
           <h1 className="font-display text-2xl font-semibold text-heading lg:mt-4 lg:text-3xl sm:text-4xl">Entrar no painel</h1>
           <p className="mt-1 text-sm text-fg-soft lg:hidden">Acesso restrito à equipe da loja.</p>
           <p className="mt-2 hidden text-sm leading-relaxed text-fg-soft lg:block">
-            Use o e-mail e a senha de administrador da loja para gerenciar pedidos e o cardápio.
+            Use seu usuário (ou e-mail) e a senha de administrador da loja para gerenciar pedidos e o cardápio.
           </p>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 space-y-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-7">
-            <Field label="E-mail" htmlFor="admin-email" error={errors.email?.message} required>
+            <Field label="Usuário ou e-mail" htmlFor="admin-identifier" error={errors.identifier?.message} required>
               <Input
-                id="admin-email"
-                type="email"
+                id="admin-identifier"
+                type="text"
                 autoComplete="username"
-                inputMode="email"
-                placeholder="voce@mariasgourmet.com.br"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="Seu usuário ou e-mail"
                 autoFocus
-                {...register("email")}
+                {...register("identifier")}
               />
             </Field>
 

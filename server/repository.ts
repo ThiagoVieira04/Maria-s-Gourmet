@@ -406,10 +406,15 @@ export function mapAdmin(row: Pick<AdminRow, "id" | "name" | "email">): AdminUse
   return { id: row.id, name: row.name, email: row.email };
 }
 
-export async function findAdminByEmail(db: Db, email: string): Promise<(AdminUser & { passwordHash: string }) | null> {
-  const row = await db.get<AdminRow>("SELECT * FROM admin_users WHERE lower(email) = lower(?) LIMIT 1", [email.trim()]);
+/** O campo `email` guarda o identificador de login do admin (usuário ou e-mail). */
+export async function findAdminByLogin(db: Db, login: string): Promise<(AdminUser & { passwordHash: string }) | null> {
+  const row = await db.get<AdminRow>("SELECT * FROM admin_users WHERE lower(email) = lower(?) LIMIT 1", [login.trim()]);
   if (!row) return null;
   return { ...mapAdmin(row), passwordHash: row.password_hash };
+}
+
+export async function updateAdminLogin(db: Db, id: number, login: string): Promise<void> {
+  await db.run("UPDATE admin_users SET email = ? WHERE id = ?", [login.trim().toLowerCase(), id]);
 }
 
 export async function findAdminById(db: Db, id: number): Promise<AdminUser | null> {

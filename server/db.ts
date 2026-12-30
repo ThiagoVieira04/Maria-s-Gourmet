@@ -434,7 +434,8 @@ export function slugify(value: string): string {
 
 export interface SeedOptions {
   adminName?: string;
-  adminEmail?: string;
+  /** Usuário (ou e-mail) de login do admin. */
+  adminLogin?: string;
   adminPassword?: string;
 }
 
@@ -499,7 +500,7 @@ export async function seedDatabase(db: Db, options: SeedOptions = {}): Promise<v
 
     const adminRow = await tx.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM admin_users");
     if (Number(adminRow?.count ?? 0) === 0) {
-      const email = (options.adminEmail ?? config.adminEmail).trim().toLowerCase();
+      const login = (options.adminLogin ?? config.adminLogin).trim().toLowerCase();
       const password = options.adminPassword ?? config.adminPassword;
       const name = options.adminName ?? config.adminName;
       if (!password) {
@@ -513,7 +514,7 @@ export async function seedDatabase(db: Db, options: SeedOptions = {}): Promise<v
       }
       await tx.run("INSERT INTO admin_users (name, email, password_hash, created_at) VALUES (?, ?, ?, ?)", [
         name,
-        email,
+        login,
         hashPassword(password),
         now,
       ]);

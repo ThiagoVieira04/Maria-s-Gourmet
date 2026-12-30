@@ -29,13 +29,14 @@ import {
   deleteProduct,
   deleteSession,
   deleteZone,
-  findAdminByEmail,
+  findAdminByLogin,
   getAdminBySessionToken,
   getSettings,
   listCategories,
   listProducts,
   listZones,
   saveSettings,
+  updateAdminLogin,
   updateAdminPassword,
   updateCategory,
   updateProduct,
@@ -46,6 +47,7 @@ import { computeStoreState } from "./store-state";
 import {
   categoryInputSchema,
   changePasswordSchema,
+  changeUsernameSchema,
   createOrderSchema,
   loginSchema,
   parseInput,
@@ -285,12 +287,12 @@ export function createApp(options: CreateAppOptions) {
       if (!(await checkRateLimit(`login:${clientIp(req)}`, 20, 15 * 60 * 1000))) {
         throw new HttpError(429, "Muitas tentativas de login. Aguarde alguns minutos.", "RATE_LIMITED");
       }
-      const { email, password } = parseInput(loginSchema, req.body);
-      const admin = await findAdminByEmail(db, email);
-      // Mesmo quando o e-mail não existe, executamos o scrypt para não revelar a existência da conta pelo tempo de resposta.
+      const { identifier, password } = parseInput(loginSchema, req.body);
+      const admin = await findAdminByLogin(db, identifier);
+      // Mesmo quando o usuário não existe, executamos o scrypt para não revelar a existência da conta pelo tempo de resposta.
       const passwordMatches = verifyPassword(password, admin?.passwordHash ?? dummyHash);
       if (!admin || !passwordMatches) {
-        throw new HttpError(401, "E-mail ou senha inválidos.", "INVALID_CREDENTIALS");
+        throw new HttpError(401, "Usuário ou senha inválidos.", "INVALID_CREDENTIALS");
       }
       const token = await createSession(db, admin.id, config.sessionDays);
       res.cookie(config.sessionCookie, token, {
@@ -329,12 +331,41 @@ export function createApp(options: CreateAppOptions) {
   });
 
   app.post(
+    "/api/auth/change-username",
+    requireAdmin,
+    asyncHandler(async (req, res) => {
+      const admin = res.locals.admin as AdminUser;
+      const { currentPassword, newUsername } = parseInput(changeUsernameSchema, req.body);
+      const stored = await findAdminByLogin(db, admin.email);
+      if (!stored || !verifyPassword(currentPassword, stored.passwordHash)) {
+        throw new HttpError(400, "A senha atual está incorreta.", "INVALID_PASSWORD");
+      }
+      const login = newUsername.trim().toLowerCase();
+      const existing = await findAdminByLogin(db, login);
+      if (existing && existing.id !== admin.id) {
+        throw new HttpError(409, "Este usuário já está em uso.", "USERNAME_TAKEN");
+      }
+      await updateAdminLogin(db, admin.id, login);
+      await deleteAdminSessions(db, admin.id);
+      const token = await createSession(db, admin.id, config.sessionDays);
+      res.cookie(config.sessionCookie, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isSecureRequest(req),
+        path: "/",
+        maxAge: config.sessionDays * 24 * 60 * 60 * 1000,
+      });
+      res.json({ ok: true, admin: { ...admin, email: login } satisfies AdminUser });
+    }),
+  );
+
+  app.post(
     "/api/auth/change-password",
     requireAdmin,
     asyncHandler(async (req, res) => {
       const admin = res.locals.admin as AdminUser;
       const { currentPassword, newPassword } = parseInput(changePasswordSchema, req.body);
-      const stored = await findAdminByEmail(db, admin.email);
+      const stored = await findAdminByLogin(db, admin.email);
       if (!stored || !verifyPassword(currentPassword, stored.passwordHash)) {
         throw new HttpError(400, "A senha atual está incorreta.", "INVALID_PASSWORD");
       }

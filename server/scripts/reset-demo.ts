@@ -35,4 +35,4 @@ await seedDatabase(db);
 await db.close();
 
 console.log("Banco de demonstração recriado com sucesso.");
-console.log(`Admin: ${config.adminEmail}`);
+console.log(`Admin: ${config.adminLogin}`);

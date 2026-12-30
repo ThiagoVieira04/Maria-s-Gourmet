@@ -7,7 +7,7 @@ O backend usa o **PostgreSQL do Supabase** como único banco de dados. Não há 
 | Variável | Onde usar | Descrição |
 | --- | --- | --- |
 | `DATABASE_URL` | Vercel (Production) e `.env` local | Connection string do PostgreSQL. Na Vercel use o **Transaction pooler** (porta `6543`). |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Vercel e `.env` | Credenciais do administrador criado no primeiro start (quando não existe nenhum admin). `ADMIN_PASSWORD` é obrigatória (mínimo 12 caracteres, com letras e números); não há senha padrão. Depois do primeiro start, a troca é feita pelo painel. |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Vercel e `.env` | Credenciais do administrador criado no primeiro start (quando não existe nenhum admin). `ADMIN_PASSWORD` é obrigatória (mínimo 8 caracteres); não há senha padrão. Depois do primeiro start, a troca é feita pelo painel. |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` **não são necessárias** com a arquitetura atual. O servidor conecta direto no Postgres com `DATABASE_URL` (mantida como variável secreta).
 

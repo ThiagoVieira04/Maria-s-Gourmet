@@ -13,7 +13,7 @@ import type {
 import { createApp, PRODUCTION_CSP } from "./app";
 import { createDbFromPool, migrate, seedDatabase, type Db, type PgPoolLike } from "./db";
 
-const ADMIN = { email: "teste@mariasgourmet.com.br", password: "SenhaForte123" };
+const ADMIN = { identifier: "teste", password: "SenhaForte123" };
 
 let db: Db;
 let server: Server;
@@ -94,7 +94,7 @@ beforeAll(async () => {
   const pool = new adapter.Pool();
   db = createDbFromPool(pool as unknown as PgPoolLike);
   await migrate(db, { enableRls: false });
-  await seedDatabase(db, { adminName: "Teste", adminEmail: ADMIN.email, adminPassword: ADMIN.password });
+  await seedDatabase(db, { adminName: "Teste", adminLogin: ADMIN.identifier, adminPassword: ADMIN.password });
   const app = createApp({ db, serveFrontend: false, rateLimit: false });
   server = await new Promise<Server>((resolve) => {
     const listening = app.listen(0, () => resolve(listening));
@@ -149,11 +149,60 @@ describe("autenticação do painel", () => {
   it("protege as rotas administrativas", async () => {
     const unauthorized = await api("/api/admin/bootstrap");
     expect(unauthorized.status).toBe(401);
-    const wrong = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ email: ADMIN.email, password: "errada" }) });
+    const wrong = await api("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ identifier: ADMIN.identifier, password: "errada" }),
+    });
     expect(wrong.status).toBe(401);
     const me = await api<{ admin: { email: string } }>("/api/auth/me", { headers: adminHeaders() });
     expect(me.status).toBe(200);
-    expect(me.body.admin.email).toBe(ADMIN.email);
+    expect(me.body.admin.email).toBe(ADMIN.identifier);
+  });
+
+  it("permite alterar o usuário e a senha do administrador", async () => {
+    const wrongPassword = await api("/api/auth/change-username", {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({ currentPassword: "errada", newUsername: "marias" }),
+    });
+    expect(wrongPassword.status).toBe(400);
+
+    const changedUsername = await api<{ ok: boolean; admin: { email: string } }>("/api/auth/change-username", {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({ currentPassword: ADMIN.password, newUsername: "marias" }),
+    });
+    expect(changedUsername.status).toBe(200);
+    expect(changedUsername.body.admin.email).toBe("marias");
+    adminCookie = changedUsername.headers.get("set-cookie")?.split(";")[0] ?? adminCookie;
+
+    const oldLogin = await api("/api/auth/login", { method: "POST", body: JSON.stringify(ADMIN) });
+    expect(oldLogin.status).toBe(401);
+    const loginWithUsername = await api("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ identifier: "marias", password: ADMIN.password }),
+    });
+    expect(loginWithUsername.status).toBe(200);
+
+    const newPassword = "mariasadmin";
+    const changedPassword = await api("/api/auth/change-password", {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({ currentPassword: ADMIN.password, newPassword }),
+    });
+    expect(changedPassword.status).toBe(200);
+    adminCookie = changedPassword.headers.get("set-cookie")?.split(";")[0] ?? adminCookie;
+
+    const oldPassword = await api("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ identifier: "marias", password: ADMIN.password }),
+    });
+    expect(oldPassword.status).toBe(401);
+    const finalLogin = await api("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ identifier: "marias", password: newPassword }),
+    });
+    expect(finalLogin.status).toBe(200);
   });
 
   it("retorna as configurações completas para o administrador", async () => {

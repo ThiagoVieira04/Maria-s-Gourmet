@@ -91,12 +91,18 @@ export const markPixPaid = (token: string) =>
 
 /* --------------------------------- Auth --------------------------------- */
 
-export const loginAdmin = (email: string, password: string) =>
-  request<{ admin: AdminUser }>("/api/auth/login", { method: "POST", body: { email, password } });
+export const loginAdmin = (identifier: string, password: string) =>
+  request<{ admin: AdminUser }>("/api/auth/login", { method: "POST", body: { identifier, password } });
 
 export const logoutAdmin = () => request<{ ok: true }>("/api/auth/logout", { method: "POST" });
 
 export const getMe = () => request<{ admin: AdminUser }>("/api/auth/me");
+
+export const changeAdminUsername = (currentPassword: string, newUsername: string) =>
+  request<{ ok: true; admin: AdminUser }>("/api/auth/change-username", {
+    method: "POST",
+    body: { currentPassword, newUsername },
+  });
 
 export const changeAdminPassword = (currentPassword: string, newPassword: string) =>
   request<{ ok: true }>("/api/auth/change-password", { method: "POST", body: { currentPassword, newPassword } });

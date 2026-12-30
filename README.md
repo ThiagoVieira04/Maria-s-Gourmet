@@ -41,10 +41,10 @@ Criadas no primeiro start a partir do arquivo `.env` (que não vai para o reposi
 
 | Campo | Valor local |
 | --- | --- |
-| E-mail | `admin@mariasgourmet.com.br` |
-| Senha | `MariaGourmet@2026` |
+| Usuário | `marias` |
+| Senha | `mariasadmin` |
 
-Troque a senha em **Painel → Configurações → Senha de acesso**. Ao trocar, os outros dispositivos conectados são desconectados automaticamente. Para outro ambiente, copie `.env.example` para `.env` e defina `ADMIN_EMAIL` / `ADMIN_PASSWORD` antes do primeiro start.
+O login do painel aceita usuário ou e-mail. Altere usuário e senha em **Painel → Configurações → Usuário e senha de acesso ao painel**. Ao trocar, os outros dispositivos conectados são desconectados automaticamente. Para outro ambiente, copie `.env.example` para `.env` e defina `ADMIN_USERNAME` / `ADMIN_PASSWORD` antes do primeiro start.
 
 ### Scripts
 
@@ -83,7 +83,7 @@ Troque a senha em **Painel → Configurações → Senha de acesso**. Ao trocar,
 
 ### Painel administrativo (`/admin`)
 
-- Login com sessão em cookie `HttpOnly`/`SameSite=Lax`, token opaco salvo como hash no banco, senha com `scrypt` e rate limit no login.
+- Login por usuário ou e-mail com sessão em cookie `HttpOnly`/`SameSite=Lax`, token opaco salvo como hash no banco, senha com `scrypt` e rate limit no login.
 - **Resumo**: status da loja (automático, forçar aberto ou fechado), indicadores do dia, pedidos recentes, mais pedidos e ticket médio.
 - **Pedidos**: filtros (PIX em conferência, aguardando PIX, em andamento, finalizados, cancelados), busca por código/nome/telefone, atualização automática, tabela no desktop e cards no mobile.
   - Detalhe do pedido com **confirmar pagamento PIX** ou **“não localizei o pagamento”** (volta para “aguardando pagamento”).
@@ -132,8 +132,8 @@ Aplicação **autossuficiente**: o único serviço externo obrigatório é o Pos
 | `PORT` | `3001` | Porta do servidor local |
 | `DIST_DIR` | `./dist` | Pasta do build do frontend |
 | `ADMIN_NAME` | `Maria's Gourmet` | Nome exibido do administrador |
-| `ADMIN_EMAIL` | `admin@mariasgourmet.com.br` | E-mail do admin criado no seed |
-| `ADMIN_PASSWORD` | `MariaGourmet@2026` | Senha do admin criado no seed (defina uma senha própria em produção) |
+| `ADMIN_USERNAME` | `marias` | Usuário (ou e-mail) do admin criado no seed (`ADMIN_EMAIL` ainda é aceito por compatibilidade) |
+| `ADMIN_PASSWORD` | — (obrigatória no primeiro start) | Senha do admin criado no seed (mínimo 8 caracteres) |
 
 O admin do seed só é criado quando ainda não existe nenhum usuário. `npm run seed:reset` recria tudo do zero (cardápio, bairros, configurações, uploads e admin).
 
@@ -176,7 +176,7 @@ O seed traz **dados de amostra** para o site já funcionar. Tudo é editável no
 O app usa **Vercel (frontend estático + função serverless Express) + Supabase (PostgreSQL)**:
 
 1. `vercel.json` define `npm run build:web`, saída `dist`, rewrites de `/api/*` e `/uploads/*` para `api/index.ts` e fallback do SPA.
-2. Cadastre na Vercel (Production) as variáveis `DATABASE_URL` (Transaction pooler do Supabase, tipo Secret), `ADMIN_EMAIL` e `ADMIN_PASSWORD`.
+2. Cadastre na Vercel (Production) as variáveis `DATABASE_URL` (Transaction pooler do Supabase, tipo Secret), `ADMIN_USERNAME` e `ADMIN_PASSWORD`.
 3. Faça o deploy (push na `main` ou Redeploy). O schema e o seed são criados automaticamente na primeira requisição.
 4. A função Express emite CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` e `Permissions-Policy`. A CSP libera apenas `viacep.com.br` em `connect-src`.
 

@@ -17,7 +17,7 @@ describe("seed do administrador", () => {
     const db = await freshDb();
     try {
       await expect(
-        seedDatabase(db, { adminName: "Teste", adminEmail: "teste@mariasgourmet.com.br", adminPassword: "" }),
+        seedDatabase(db, { adminName: "Teste", adminLogin: "teste", adminPassword: "" }),
       ).rejects.toThrow(/ADMIN_PASSWORD/);
       const count = await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM admin_users");
       expect(Number(count?.count ?? 0)).toBe(0);
@@ -30,7 +30,7 @@ describe("seed do administrador", () => {
     const db = await freshDb();
     try {
       await expect(
-        seedDatabase(db, { adminName: "Teste", adminEmail: "teste@mariasgourmet.com.br", adminPassword: "curta123" }),
+        seedDatabase(db, { adminName: "Teste", adminLogin: "teste", adminPassword: "curta12" }),
       ).rejects.toThrow(/ADMIN_PASSWORD inválida/);
     } finally {
       await db.close();
@@ -42,7 +42,7 @@ describe("seed do administrador", () => {
     try {
       await seedDatabase(db, {
         adminName: "Teste",
-        adminEmail: "teste@mariasgourmet.com.br",
+        adminLogin: "teste",
         adminPassword: "SenhaForte123",
       });
       const count = await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM admin_users");
