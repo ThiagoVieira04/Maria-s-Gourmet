@@ -11,23 +11,23 @@ interface SaladaCard {
 const SALADAS: SaladaCard[] = [
   {
     slug: "beterraba-com-cenoura",
-    name: "Beterraba com Cenoura",
-    description: "Beterraba em fatias, cebola e ovo cozido.",
+    name: "Beterraba, Cebola e Ovo Cozido",
+    description: "Beterraba, cebola e ovo cozido.",
   },
   {
     slug: "cenoura-com-ovo",
-    name: "Cenoura com Ovo",
-    description: "Cenoura em tiras, pimentão, cebola e ovo cozido.",
+    name: "Cenoura, Vagem e Ovo Cozido",
+    description: "Cenoura, vagem e ovo cozido.",
   },
   {
     slug: "cenoura-com-vagem-chuchu-e-ovo",
-    name: "Cenoura com Vagem, Chuchu e Ovo",
-    description: "Cenoura, vagem, chuchu e ovo cozido.",
+    name: "Cenoura, Chuchu e Ovo Cozido",
+    description: "Cenoura, chuchu e ovo cozido.",
   },
   {
     slug: "grao-de-bico",
-    name: "Grão-de-Bico",
-    description: "Grão-de-bico temperado com azeitona e pimentão.",
+    name: "Grão-de-Bico com Azeitona e Pimenta Biquinho",
+    description: "Grão-de-bico, azeitona e pimenta biquinho.",
   },
 ];
 
