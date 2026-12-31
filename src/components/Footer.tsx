@@ -98,7 +98,15 @@ export function StoreFooter({ settings }: { settings: PublicStoreSettings }) {
       <div className="border-t border-cream-100/10">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-5 text-xs text-cream-200/55 sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <p>
-            © {new Date().getFullYear()} {settings.store.name}. Feito com carinho em Piabetá, Magé/RJ.
+            Desenvolvido por Papel e Sonhos Informática. WhatsApp:{" "}
+            <a
+              href="https://wa.me/5521987172463"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-gold-300 underline-offset-2 transition-colors hover:text-gold-100 hover:underline"
+            >
+              21 98717-2463
+            </a>
           </p>
           <p>Pagamento via PIX, dinheiro ou cartão na entrega/retirada.</p>
         </div>
